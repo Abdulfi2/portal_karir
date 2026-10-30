@@ -4,6 +4,11 @@ const nextConfig: NextConfig = {
   /* config options here */
   experimental: {
     agentFeedback: true,
+    serverActions: {
+      // Form lamaran: CV maks 2 MB (MAX_CV_BYTES di app/lowongan/[slug]/lamar/shared.ts)
+      // + surat lamaran (maks 5.000 karakter) + field teks + overhead multipart.
+      bodySizeLimit: "3mb",
+    },
   },
   cacheComponents: true,
   partialPrefetching: true,
