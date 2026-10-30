@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import Link from "next/link";
 import { BriefcaseIcon, SearchIcon } from "lucide-react";
-import { JobList } from "@/components/jobs/job-list";
+import {
+  FilteredJobList,
+  FilteredJobListFallback,
+} from "@/components/jobs/filtered-job-list";
 import { buttonVariants } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import {
@@ -57,12 +61,12 @@ export default async function LowonganPage() {
             </EmptyContent>
           </Empty>
         ) : (
-          <>
-            <p className="mb-4 text-sm font-medium text-muted-foreground sm:mb-5">
-              {jobs.length} lowongan tersedia
-            </p>
-            <JobList jobs={jobs} />
-          </>
+          // Filter berjalan di browser atas data yang sama (tanpa panggilan HRIS tambahan).
+          // useSearchParams di dalamnya butuh Suspense agar shell tetap di-prerender;
+          // fallback = daftar lengkap tanpa filter.
+          <Suspense fallback={<FilteredJobListFallback jobs={jobs} />}>
+            <FilteredJobList jobs={jobs} />
+          </Suspense>
         )}
       </div>
     </Container>

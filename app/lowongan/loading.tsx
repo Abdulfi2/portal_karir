@@ -13,6 +13,11 @@ export default function Loading() {
         <Skeleton className="h-6 w-full max-w-lg bg-zs-gray motion-reduce:animate-none" />
       </div>
       <div className="mt-8 sm:mt-10">
+        {/* Bilah filter (bertumpuk di HP, satu baris mulai md). */}
+        <Skeleton
+          aria-hidden="true"
+          className="mb-4 h-60 rounded-2xl bg-zs-gray motion-reduce:animate-none md:h-24"
+        />
         <Skeleton
           aria-hidden="true"
           className="mb-4 h-5 w-36 bg-zs-gray motion-reduce:animate-none sm:mb-5"
