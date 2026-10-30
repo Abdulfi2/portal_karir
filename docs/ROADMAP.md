@@ -56,7 +56,9 @@ Dashboard internal (MPP, seleksi, evaluasi, BSD/Direktur) tetap di HRIS. Tidak a
 Fase 1–3 selesai di branch `feat/portal-karir`. Lint, type check, dan build lolos. Tes E2E di browser (mode mock, 1280 px & 390 px) lolos. Review keamanan tidak menemukan masalah kritis, dan semua temuan medium/low di bawah ini sudah diperbaiki kecuali yang tercantum.
 
 **Tindak lanjut:**
-- Konfirmasi ke tim HRIS: base URL (wajib `https://`, tanpa redirect), bentuk respons `{ data }` dan error 422, format timestamp/nonce, nama tahapan, format `closesAt`, batas ukuran berkas, dan bentuk `coverLetter` (sekarang dikirim sebagai `surat-lamaran.txt` base64). Lihat `lib/career/types.ts`.
+- Terhubung ke HRIS asli (30 Okt 2026): `GET /jobs` membalas 200, signature HMAC diterima, bentuk `{ data: [], meta: { page, per_page: 10, total } }`. Saat dicek belum ada lowongan terbuka, jadi field per lowongan, detail, kirim lamaran, dan cek status belum terverifikasi terhadap API asli.
+- Paginasi: `GET /jobs` memakai `meta.page/per_page` (10). `getJobs()` baru membaca halaman pertama; perlu ditangani bila lowongan terbuka bisa lebih dari 10.
+- Konfirmasi ke tim HRIS: error 422, format timestamp/nonce, nama tahapan, format `closesAt`, batas ukuran berkas, dan bentuk `coverLetter` (sekarang dikirim sebagai `surat-lamaran.txt` base64). Lihat `lib/career/types.ts`.
 - Rate limiting untuk form lamaran dan cek status, sebaiknya di reverse proxy/hosting.
 - Build produksi butuh env API yang valid dan HRIS yang bisa dihubungi, karena `/` dan `/lowongan` di-prerender. Untuk uji lokal pakai `CAREER_API_MOCK=1 CAREER_API_ALLOW_MOCK_IN_PROD=1`.
 - Persetujuan tim brand: warna tambahan #5A741D, #B54E00, merah error #b91c1c, abu teks sekunder #6f6b6b (kontras AA), logo Sahabat Berbagi di header, dan baris teks di atas footer.
