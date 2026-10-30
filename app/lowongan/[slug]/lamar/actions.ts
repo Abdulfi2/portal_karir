@@ -27,7 +27,7 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 function text(formData: FormData, name: string): string {
   const value = formData.get(name);
-  return typeof value === "string" ? value.trim() : "";
+  return typeof value === "string" ? value.replace(/\r\n/g, "\n").trim() : "";
 }
 
 function isRealDate(value: string): boolean {
@@ -49,6 +49,11 @@ async function isPdf(file: File): Promise<boolean> {
   return head.length === 4 && head[0] === 0x25 && head[1] === 0x50 && head[2] === 0x44 && head[3] === 0x46;
 }
 
+// Pesan 422 dari HRIS tidak diteruskan apa adanya (bisa berbahasa Inggris atau membocorkan
+// bahwa email sudah pernah melamar). Email sengaja memakai kalimat netral.
+const API_FIELD_ERROR = "Data pada kolom ini tidak valid.";
+const API_EMAIL_ERROR = "Email ini belum dapat digunakan. Periksa kembali atau gunakan email lain.";
+
 /** Petakan kunci error API (mis. "cv.contentBase64") ke field form. */
 function toField(key: string): FieldName | null {
   const head = key.split(".")[0];
@@ -58,7 +63,7 @@ function toField(key: string): FieldName | null {
 export async function submitApplicationAction(_prev: ApplyState, formData: FormData): Promise<ApplyState> {
   const values: FormValues = {
     fullName: text(formData, "fullName"),
-    email: text(formData, "email"),
+    email: text(formData, "email").toLowerCase(),
     phone: text(formData, "phone").replace(/[\s\-().]/g, ""),
     birthDate: text(formData, "birthDate"),
     address: text(formData, "address"),
@@ -137,17 +142,15 @@ export async function submitApplicationAction(_prev: ApplyState, formData: FormD
   } catch (err) {
     if (err instanceof CareerApiError && err.status === 422 && err.fieldErrors) {
       const apiErrors: FieldErrors = {};
-      const general: string[] = [];
+      let general = false;
       for (const [key, messages] of Object.entries(err.fieldErrors)) {
-        const message = messages[0];
-        if (!message) continue;
+        if (!messages[0]) continue;
         const field = toField(key);
-        if (!field) general.push(message);
-        else apiErrors[field] ??= message;
+        if (!field) general = true;
+        else apiErrors[field] ??= field === "email" ? API_EMAIL_ERROR : API_FIELD_ERROR;
       }
       const message =
-        general.join(" ") ||
-        (Object.keys(apiErrors).length === 0 ? "Data lamaran belum valid. Periksa kembali isian Anda." : null);
+        general || Object.keys(apiErrors).length === 0 ? "Data lamaran belum valid. Periksa kembali isian Anda." : null;
       return fail(apiErrors, message);
     }
     if (err instanceof CareerApiError && err.status === 429) return fail({}, err.message);

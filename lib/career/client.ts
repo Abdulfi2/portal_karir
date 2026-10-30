@@ -30,9 +30,21 @@ const TIMEOUT_MS = 15_000;
 export const JOBS_CACHE_TAG = "career-jobs";
 export const jobCacheTag = (slug: string) => `career-job:${slug}`;
 
+const NOT_CONFIGURED = "Layanan karir belum dikonfigurasi.";
+
 function isMockMode(): boolean {
-  if (process.env.CAREER_API_MOCK === "1") return true;
-  return !process.env.CAREER_API_BASE_URL && process.env.NODE_ENV !== "production";
+  const production = process.env.NODE_ENV === "production";
+  if (process.env.CAREER_API_MOCK === "1") {
+    // Di production, mock hanya boleh bila diizinkan eksplisit; selain itu dianggap salah konfigurasi.
+    if (production && process.env.CAREER_API_ALLOW_MOCK_IN_PROD !== "1") throw new CareerApiError(503, NOT_CONFIGURED);
+    return true;
+  }
+  return !process.env.CAREER_API_BASE_URL && !production;
+}
+
+/** Slug lowongan yang sah: huruf kecil, angka, dan tanda hubung. */
+export function isValidSlug(slug: string): boolean {
+  return /^[a-z0-9-]{1,100}$/.test(slug);
 }
 
 function config() {
@@ -40,7 +52,11 @@ function config() {
   const key = process.env.CAREER_API_KEY;
   const secret = process.env.CAREER_API_SECRET;
   if (!baseUrl || !key || !secret) {
-    throw new CareerApiError(503, "Layanan karir belum dikonfigurasi.");
+    throw new CareerApiError(503, NOT_CONFIGURED);
+  }
+  // Di production, header bertanda tangan hanya boleh dikirim lewat https.
+  if (process.env.NODE_ENV === "production" && !baseUrl.startsWith("https://")) {
+    throw new CareerApiError(503, NOT_CONFIGURED);
   }
   return { baseUrl: baseUrl.replace(/\/+$/, ""), key, secret };
 }
@@ -70,6 +86,8 @@ async function request<T>(method: "GET" | "POST", path: string, opts: RequestOpt
       },
       body: body || undefined,
       cache: "no-store",
+      // Jangan ikuti redirect: header X-Career-* / X-Applicant-Email tidak boleh terkirim ke host lain.
+      redirect: "error",
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
   } catch {
@@ -80,7 +98,12 @@ async function request<T>(method: "GET" | "POST", path: string, opts: RequestOpt
   if (!res.ok) throw await toError(res);
 
   // ASUMSI: respons sukses dibungkus `{ data: ... }`.
-  const json = (await res.json()) as { data: T };
+  let json: { data: T };
+  try {
+    json = (await res.json()) as { data: T };
+  } catch {
+    throw new CareerApiError(502, "Respons layanan karir tidak valid.");
+  }
   return json.data;
 }
 
@@ -116,6 +139,7 @@ export async function getJob(slug: string): Promise<JobDetail | null> {
   cacheLife("minutes");
   cacheTag(JOBS_CACHE_TAG, jobCacheTag(slug));
 
+  if (!isValidSlug(slug)) return null;
   if (isMockMode()) return mockGetJob(slug);
   return request<JobDetail>("GET", `/api/v1/career/jobs/${encodeURIComponent(slug)}`, { nullOn404: true });
 }

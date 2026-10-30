@@ -1,6 +1,8 @@
 // Dipakai bersama oleh halaman (server), form (client), dan Server Action.
 // Jangan import apa pun yang server-only di sini.
 
+import { toDateOnly } from "@/components/jobs/format";
+
 /** Batas ukuran CV. Satu-satunya sumber angka ini (lihat juga bodySizeLimit di next.config.ts). */
 export const MAX_CV_BYTES = 2 * 1024 * 1024;
 export const MAX_CV_LABEL = "2 MB";
@@ -61,7 +63,7 @@ export function todayInJakarta(): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
 }
 
-/** Lowongan tutup bila `closesAt` (YYYY-MM-DD, hari terakhir) sudah lewat. */
+/** Lowongan tutup bila `closesAt` (hari terakhir, tanggal WIB) sudah lewat. */
 export function isJobClosed(closesAt: string | null): boolean {
-  return closesAt !== null && closesAt.slice(0, 10) < todayInJakarta();
+  return closesAt !== null && toDateOnly(closesAt) < todayInJakarta();
 }

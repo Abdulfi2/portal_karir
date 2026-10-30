@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useRef } from "react";
 
 import { Alert, Button, Card, FieldError, Input, Label } from "@/components/ui";
 
@@ -20,6 +20,14 @@ export function StatusForm() {
     initialState,
   );
   const { values, fieldErrors } = state;
+  const kodeRef = useRef<HTMLInputElement>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
+
+  // Validasi gagal: pindahkan fokus ke field pertama yang salah.
+  useEffect(() => {
+    if (state.fieldErrors.kode) kodeRef.current?.focus();
+    else if (state.fieldErrors.email) emailRef.current?.focus();
+  }, [state]);
 
   return (
     <div className="grid gap-8">
@@ -31,6 +39,7 @@ export function StatusForm() {
               Kode lamaran
             </Label>
             <Input
+              ref={kodeRef}
               id="kode"
               name="kode"
               type="text"
@@ -58,6 +67,7 @@ export function StatusForm() {
               Email
             </Label>
             <Input
+              ref={emailRef}
               id="email"
               name="email"
               type="email"

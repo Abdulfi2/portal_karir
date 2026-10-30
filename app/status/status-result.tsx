@@ -32,6 +32,8 @@ export function StatusResult({ status }: { status: ApplicationStatus }) {
     ? APPLICATION_STAGES.slice(0, currentIndex + 1)
     : APPLICATION_STAGES;
   const accepted = status.stage === "diterima";
+  // Tahap yang tidak dikenal (belum ada di STAGE_LABELS): label netral dan stepper disembunyikan.
+  const known = Object.hasOwn(STAGE_LABELS, status.stage);
 
   function stepState(index: number): StepState {
     if (index < currentIndex) return "done";
@@ -48,7 +50,7 @@ export function StatusResult({ status }: { status: ApplicationStatus }) {
           <h2 className="mt-0.5 text-xl sm:text-2xl">{status.jobTitle}</h2>
         </div>
         <Badge tone={rejected ? "gray" : accepted ? "green" : "orange"}>
-          {STAGE_LABELS[status.stage]}
+          {known ? STAGE_LABELS[status.stage] : "Sedang diproses"}
         </Badge>
       </div>
 
@@ -75,7 +77,7 @@ export function StatusResult({ status }: { status: ApplicationStatus }) {
         </div>
       </dl>
 
-      {stages.length > 0 && (
+      {known && stages.length > 0 && (
         <>
           <h3 className="mt-6 text-lg">Tahapan seleksi</h3>
           <ol className="mt-4">

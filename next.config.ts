@@ -11,6 +11,10 @@ const nextConfig: NextConfig = {
     },
   },
   cacheComponents: true,
+  // Jangan log argumen Server Action (berisi data pribadi pelamar) di terminal dev.
+  logging: {
+    serverFunctions: false,
+  },
   partialPrefetching: true,
   turbopack: {
     rules: {

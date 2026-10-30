@@ -11,8 +11,12 @@ const dateFormatter = new Intl.DateTimeFormat("id-ID", {
   timeZone: TIME_ZONE,
 });
 
-/** Ambil bagian YYYY-MM-DD (aman juga untuk ISO lengkap). */
+/** Ambil tanggal YYYY-MM-DD; ISO lengkap (berisi "T") dikonversi dulu ke tanggal WIB. */
 export function toDateOnly(iso: string): string {
+  if (iso.includes("T")) {
+    const date = new Date(iso);
+    if (!Number.isNaN(date.getTime())) return todayInJakarta(date);
+  }
   return iso.slice(0, 10);
 }
 
