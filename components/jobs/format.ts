@@ -1,6 +1,4 @@
-import type { EmploymentType } from "@/lib/career/types";
-
-// Tanggal dari API berbentuk YYYY-MM-DD (lihat ASUMSI di lib/career/types.ts).
+// Tanggal dari API berbentuk YYYY-MM-DD (open_date, close_date).
 // Zona waktu dikunci ke WIB supaya hasil server tidak bergantung pada TZ mesin.
 const TIME_ZONE = "Asia/Jakarta";
 
@@ -32,14 +30,7 @@ export function todayInJakarta(now: Date): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE }).format(now);
 }
 
-/** Lowongan ditutup bila hari ini sudah melewati tanggal penutupan (tanggal itu sendiri masih dibuka). */
-export function isClosed(closesAt: string | null, today: string): boolean {
-  return closesAt !== null && toDateOnly(closesAt) < today;
+/** Lowongan ditutup bila hari ini sudah melewati close_date (tanggal itu sendiri masih dibuka). */
+export function isClosed(closeDate: string | null, today: string): boolean {
+  return closeDate !== null && toDateOnly(closeDate) < today;
 }
-
-export const EMPLOYMENT_TYPE_LABELS: Record<EmploymentType, string> = {
-  tetap: "Karyawan Tetap",
-  kontrak: "Kontrak",
-  magang: "Magang",
-  relawan: "Relawan",
-};

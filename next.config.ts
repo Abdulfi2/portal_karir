@@ -5,8 +5,8 @@ const nextConfig: NextConfig = {
   experimental: {
     agentFeedback: true,
     serverActions: {
-      // Form lamaran: CV maks 2 MB (MAX_CV_BYTES di app/lowongan/[slug]/lamar/shared.ts)
-      // + surat lamaran (maks 5.000 karakter) + field teks + overhead multipart.
+      // Form lamaran (multipart): pas foto ≤1 MB + surat lamaran PDF ≤1 MB (LIMITS di lib/career/career-api.ts)
+      // + payload JSON CV (< ±200 KB) + overhead multipart ≈ 2,3 MB terburuk.
       bodySizeLimit: "3mb",
     },
   },

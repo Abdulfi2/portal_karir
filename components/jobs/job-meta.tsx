@@ -1,26 +1,27 @@
 import type { ReactNode } from "react";
-import { Building2Icon, CalendarClockIcon, MapPinIcon } from "lucide-react";
-import type { JobListItem } from "@/lib/career/types";
+import { CalendarClockIcon, MapPinIcon } from "lucide-react";
+import type { JobSummary } from "@/lib/career/career-api";
 import { cn } from "@/lib/utils";
 import { formatDate } from "./format";
 
-type JobMetaProps = Pick<JobListItem, "department" | "location" | "closesAt"> & {
+type JobMetaProps = {
+  unit: JobSummary["unit"];
+  closeDate: JobSummary["close_date"];
   className?: string;
 };
 
-/** Departemen, lokasi, dan batas lamaran. Ikon dekoratif (aria-hidden). */
-export function JobMeta({ department, location, closesAt, className }: JobMetaProps) {
+/** Unit/cabang dan batas lamaran. Ikon dekoratif (aria-hidden). */
+export function JobMeta({ unit, closeDate, className }: JobMetaProps) {
   return (
     <dl className={cn("flex flex-col gap-2 text-sm text-muted-foreground", className)}>
-      <MetaRow icon={<Building2Icon aria-hidden="true" />} label="Departemen">
-        {department}
-      </MetaRow>
-      <MetaRow icon={<MapPinIcon aria-hidden="true" />} label="Lokasi">
-        {location}
-      </MetaRow>
+      {unit && (
+        <MetaRow icon={<MapPinIcon aria-hidden="true" />} label="Unit">
+          {unit}
+        </MetaRow>
+      )}
       <MetaRow icon={<CalendarClockIcon aria-hidden="true" />} label="Batas lamaran">
-        {closesAt ? (
-          <time dateTime={closesAt}>{formatDate(closesAt)}</time>
+        {closeDate ? (
+          <time dateTime={closeDate}>{formatDate(closeDate)}</time>
         ) : (
           "Dibuka sampai posisi terisi"
         )}

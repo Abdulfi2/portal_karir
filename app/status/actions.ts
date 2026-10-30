@@ -2,21 +2,22 @@
 
 import "server-only";
 
+import type { ApplicationStatusResponse } from "@/lib/career/career-api";
 import { CareerApiError, getApplicationStatus } from "@/lib/career/client";
-import type { ApplicationStatus } from "@/lib/career/types";
 
 export type StatusFormState = {
   /** Nilai yang diketik pelamar, dikembalikan agar form tidak kosong setelah submit. */
   values: { kode: string; email: string };
   fieldErrors: { kode?: string; email?: string };
-  /** Pesan umum (tidak cocok / layanan bermasalah). */
+  /** Pesan umum (tidak cocok / terlalu banyak permintaan / layanan bermasalah). */
   error: string | null;
-  result: ApplicationStatus | null;
+  result: ApplicationStatusResponse | null;
 };
 
-// ASUMSI: kode lamaran hanya berisi huruf, angka, dan tanda hubung (mis. LMR-2026-0001).
-const KODE_PATTERN = /^[A-Z0-9-]{1,32}$/;
+// Kontrak: "ZS-" + 8 huruf besar/angka (README 4.3). Kode tidak peka huruf besar/kecil.
+const KODE_PATTERN = /^ZS-[A-Z0-9]{8}$/;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL_MAX = 150;
 
 /**
  * Cek status lamaran. Email hanya dikirim lewat body POST (bukan URL) dan
@@ -29,7 +30,7 @@ export async function checkStatus(
   const kode = String(formData.get("kode") ?? "")
     .trim()
     .toUpperCase();
-  // ASUMSI: API mencocokkan email tanpa membedakan huruf besar/kecil.
+  // API mencocokkan email dalam huruf kecil (README 4.4).
   const email = String(formData.get("email") ?? "")
     .trim()
     .toLowerCase();
@@ -39,9 +40,9 @@ export async function checkStatus(
   if (!kode) fieldErrors.kode = "Kode lamaran wajib diisi.";
   else if (!KODE_PATTERN.test(kode))
     fieldErrors.kode =
-      "Kode lamaran hanya berisi huruf, angka, dan tanda hubung.";
+      "Format kode lamaran: ZS- diikuti 8 huruf atau angka, mis. ZS-7KQ2MXRA.";
   if (!email) fieldErrors.email = "Email wajib diisi.";
-  else if (email.length > 254 || !EMAIL_PATTERN.test(email))
+  else if (email.length > EMAIL_MAX || !EMAIL_PATTERN.test(email))
     fieldErrors.email = "Format email tidak valid.";
 
   if (fieldErrors.kode || fieldErrors.email) {
@@ -51,6 +52,7 @@ export async function checkStatus(
   try {
     const result = await getApplicationStatus(kode, email);
     if (!result) {
+      // 404: kode/email tidak cocok ATAU data sudah dianonimkan. Pesan sengaja sama.
       return {
         values,
         fieldErrors: {},
@@ -66,7 +68,9 @@ export async function checkStatus(
         values,
         fieldErrors: {},
         error:
-          "Status lamaran sedang tidak dapat dimuat. Silakan coba lagi beberapa saat lagi.",
+          err.status === 429
+            ? "Terlalu banyak permintaan, coba lagi sebentar lagi."
+            : "Status lamaran sedang tidak dapat dimuat. Silakan coba lagi beberapa saat lagi.",
         result: null,
       };
     }

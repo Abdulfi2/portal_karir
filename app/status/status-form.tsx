@@ -83,7 +83,7 @@ export function StatusForm() {
                   autoComplete="off"
                   autoCapitalize="characters"
                   spellCheck={false}
-                  placeholder="LMR-2026-0001"
+                  placeholder="ZS-XXXXXXXX"
                   className="font-mono tracking-wide"
                   defaultValue={values.kode}
                   key={`kode-${values.kode}`}
@@ -112,6 +112,7 @@ export function StatusForm() {
                   inputMode="email"
                   spellCheck={false}
                   placeholder="nama@contoh.com"
+                  maxLength={150}
                   defaultValue={values.email}
                   key={`email-${values.email}`}
                   aria-invalid={fieldErrors.email ? true : undefined}

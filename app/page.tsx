@@ -93,7 +93,7 @@ async function LatestJobs() {
   // revalidasi di background Next.js tetap menyajikan konten lama yang valid.
   const jobs = await getJobs();
   const latest = [...jobs]
-    .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
+    .sort((a, b) => b.open_date.localeCompare(a.open_date))
     .slice(0, 3);
 
   if (latest.length === 0) {

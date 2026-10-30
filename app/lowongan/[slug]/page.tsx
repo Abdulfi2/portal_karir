@@ -10,6 +10,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Container } from "@/components/ui/container";
+import type { JobQualifications } from "@/lib/career/career-api";
 import { getJob } from "@/lib/career/client";
 import { cn } from "@/lib/utils";
 
@@ -24,7 +25,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!job) return { title: "Lowongan tidak ditemukan" };
   return {
     title: job.title,
-    description: `${job.title} (${job.department}, ${job.location}) di LAZ Zakat Sukses.`,
+    description: `${job.title}${job.unit ? ` (${job.unit})` : ""} di LAZ Zakat Sukses.`,
   };
 }
 
@@ -35,8 +36,19 @@ export default async function LowonganDetailPage({ params }: Props) {
 
   // Status "ditutup" bergantung pada tanggal hari ini, jadi wajib dihitung saat request.
   await connection();
-  const closed = isClosed(job.closesAt, todayInJakarta(new Date()));
-  const paragraphs = job.description.split(/\n{2,}/).filter(Boolean);
+  const closed = isClosed(job.close_date, todayInJakarta(new Date()));
+  // Teks biasa dari HRIS (bukan HTML): paragraf dipisah baris kosong,
+  // persyaratan satu per baris.
+  const paragraphs = (job.description ?? "")
+    .split(/\n\s*\n/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  const requirements = (job.requirements ?? "")
+    .split("\n")
+    .map((line) => line.trim().replace(/^[-*•]\s*/, ""))
+    .filter(Boolean);
+  const qualifications = qualificationRows(job.qualifications);
+  const hasDetails = paragraphs.length + requirements.length + qualifications.length > 0;
 
   return (
     <Container className="py-10 sm:py-14">
@@ -50,32 +62,54 @@ export default async function LowonganDetailPage({ params }: Props) {
 
       <article className="mt-4 grid gap-8 lg:grid-cols-[1fr_20rem] lg:items-start lg:gap-10">
         <header className="border-b pb-6 lg:col-span-2">
-          <EmploymentBadge type={job.employmentType} />
+          <EmploymentBadge contractType={job.contract_type} />
           <h1 className="mt-3 text-3xl tracking-tight sm:text-4xl">{job.title}</h1>
         </header>
 
         <div className="flex min-w-0 flex-col gap-10">
-          <section aria-labelledby="deskripsi">
-            <SectionHeading id="deskripsi">Deskripsi pekerjaan</SectionHeading>
-            <div className="mt-4 flex max-w-prose flex-col gap-4 text-base leading-relaxed sm:text-lg">
-              {paragraphs.map((p, i) => (
-                <p key={i}>{p}</p>
-              ))}
-            </div>
-          </section>
-
-          {job.responsibilities.length > 0 && (
-            <section aria-labelledby="tanggung-jawab">
-              <SectionHeading id="tanggung-jawab">Tanggung jawab</SectionHeading>
-              <BulletList items={job.responsibilities} />
+          {paragraphs.length > 0 && (
+            <section aria-labelledby="deskripsi">
+              <SectionHeading id="deskripsi">Deskripsi pekerjaan</SectionHeading>
+              <div className="mt-4 flex max-w-prose flex-col gap-4 text-base leading-relaxed whitespace-pre-line sm:text-lg">
+                {paragraphs.map((p, i) => (
+                  <p key={i}>{p}</p>
+                ))}
+              </div>
             </section>
           )}
 
-          {job.requirements.length > 0 && (
+          {qualifications.length > 0 && (
             <section aria-labelledby="kualifikasi">
               <SectionHeading id="kualifikasi">Kualifikasi</SectionHeading>
-              <BulletList items={job.requirements} />
+              <Card className="mt-4 max-w-prose">
+                <CardContent>
+                  <dl className="flex flex-col gap-4">
+                    {qualifications.map(({ label, value }) => (
+                      <div key={label} className="grid gap-1 sm:grid-cols-[8rem_1fr] sm:gap-6">
+                        <dt className="font-heading text-sm font-semibold text-muted-foreground sm:text-base">
+                          {label}
+                        </dt>
+                        <dd className="text-base leading-relaxed whitespace-pre-line">{value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </CardContent>
+              </Card>
             </section>
+          )}
+
+          {requirements.length > 0 && (
+            <section aria-labelledby="persyaratan">
+              <SectionHeading id="persyaratan">Persyaratan</SectionHeading>
+              <BulletList items={requirements} />
+            </section>
+          )}
+
+          {!hasDetails && (
+            <p className="max-w-prose text-base leading-relaxed text-muted-foreground">
+              Rincian lowongan belum tersedia. Lihat ringkasan lowongan untuk
+              informasi unit dan batas lamaran.
+            </p>
           )}
         </div>
 
@@ -87,16 +121,12 @@ export default async function LowonganDetailPage({ params }: Props) {
               </CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
-              <JobMeta
-                department={job.department}
-                location={job.location}
-                closesAt={job.closesAt}
-              />
+              <JobMeta unit={job.unit} closeDate={job.close_date} />
               <p className="flex items-center gap-2.5 text-sm">
                 <UsersIcon aria-hidden="true" className="size-4 shrink-0 text-zs-orange-dark" />
                 <span>
                   Kebutuhan:{" "}
-                  <strong className="font-semibold">{job.quota} orang</strong>
+                  <strong className="font-semibold">{job.headcount} orang</strong>
                 </span>
               </p>
             </CardContent>
@@ -125,6 +155,22 @@ export default async function LowonganDetailPage({ params }: Props) {
       </article>
     </Container>
   );
+}
+
+const QUALIFICATION_LABELS: Record<keyof JobQualifications, string> = {
+  education: "Pendidikan",
+  age: "Usia",
+  experience: "Pengalaman",
+  skills: "Keahlian",
+};
+
+/** Hanya isian yang terisi; objek null atau isian null dilewati. */
+function qualificationRows(q: JobQualifications | null) {
+  if (!q) return [];
+  return (Object.keys(QUALIFICATION_LABELS) as (keyof JobQualifications)[]).flatMap((key) => {
+    const value = q[key]?.trim();
+    return value ? [{ label: QUALIFICATION_LABELS[key], value }] : [];
+  });
 }
 
 function SectionHeading({ id, children }: { id: string; children: string }) {

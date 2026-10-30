@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import {
-  CalendarIcon,
   CheckIcon,
   CircleCheckIcon,
   HashIcon,
@@ -18,47 +17,56 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import {
-  APPLICATION_STAGES,
-  STAGE_LABELS,
-  type ApplicationStatus,
-} from "@/lib/career/types";
+  APPLICATION_STATUS_LABELS,
+  type ApplicationStatusCode,
+  type ApplicationStatusResponse,
+} from "@/lib/career/career-api";
 import { cn } from "@/lib/utils";
 
 // Zona waktu tetap agar render server (tanpa JS) dan klien sama.
-const dateFormat = new Intl.DateTimeFormat("id-ID", {
+const dateTimeFormat = new Intl.DateTimeFormat("id-ID", {
   dateStyle: "long",
+  timeStyle: "short",
   timeZone: "Asia/Jakarta",
 });
 
-function formatDate(iso: string) {
+function formatDateTime(iso: string) {
   const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? iso : dateFormat.format(date);
+  return Number.isNaN(date.getTime())
+    ? iso
+    : `${dateTimeFormat.format(date)} WIB`;
 }
 
-type StepState = "done" | "current" | "ended" | "upcoming";
+/** Progres publik. `not_selected` sengaja tidak masuk: tidak ditampilkan sebagai stepper. */
+const PROGRESS_STEPS = [
+  "received",
+  "in_process",
+  "offer",
+  "hired",
+] as const satisfies readonly ApplicationStatusCode[];
 
-export function StatusResult({ status }: { status: ApplicationStatus }) {
-  const rejected = status.stage === "ditolak";
-  // Ditolak: tampilkan tahap s.d. rejectedAtStage saja. Selain itu: semua tahap.
-  const currentIndex = rejected
-    ? status.rejectedAtStage
-      ? APPLICATION_STAGES.indexOf(status.rejectedAtStage)
-      : -1
-    : APPLICATION_STAGES.indexOf(
-        status.stage as (typeof APPLICATION_STAGES)[number],
-      );
-  const stages = rejected
-    ? APPLICATION_STAGES.slice(0, currentIndex + 1)
-    : APPLICATION_STAGES;
-  const accepted = status.stage === "diterima";
-  // Tahap yang tidak dikenal (belum ada di STAGE_LABELS): label netral dan stepper disembunyikan.
-  const known = Object.hasOwn(STAGE_LABELS, status.stage);
-  const inProgress = !rejected && !accepted;
+type StepState = "done" | "current" | "upcoming";
+
+export function StatusResult({
+  status: result,
+}: {
+  status: ApplicationStatusResponse;
+}) {
+  const { code, label } = result.status;
+  const notSelected = code === "not_selected";
+  const hired = code === "hired";
+  // Kode di luar 4 langkah (mis. kode baru dari server): badge netral, tanpa stepper.
+  const currentIndex = (PROGRESS_STEPS as readonly string[]).indexOf(code);
+  const inProgress = currentIndex !== -1 && !hired;
+  const badgeText =
+    label ||
+    (Object.hasOwn(APPLICATION_STATUS_LABELS, code)
+      ? APPLICATION_STATUS_LABELS[code]
+      : "Sedang diproses");
 
   function stepState(index: number): StepState {
     if (index < currentIndex) return "done";
-    if (index === currentIndex)
-      return rejected ? "ended" : accepted ? "done" : "current";
+    if (index === currentIndex) return hired ? "done" : "current";
     return "upcoming";
   }
 
@@ -67,52 +75,59 @@ export function StatusResult({ status }: { status: ApplicationStatus }) {
       <CardHeader className="border-b">
         <CardDescription>Posisi yang dilamar</CardDescription>
         <CardTitle>
-          <h2 className="text-xl sm:text-2xl">{status.jobTitle}</h2>
+          <h2
+            className={cn(
+              "text-xl sm:text-2xl",
+              !result.job_title && "text-muted-foreground",
+            )}
+          >
+            {result.job_title ?? "Posisi tidak tersedia"}
+          </h2>
         </CardTitle>
         <CardAction>
           <Badge
-            variant={rejected ? "secondary" : accepted ? "default" : "outline"}
+            variant={hired ? "default" : notSelected ? "secondary" : "outline"}
             className={cn(
-              "h-6 px-2.5 text-sm",
+              "h-auto min-h-6 px-2.5 text-sm whitespace-normal",
               inProgress && "border-zs-orange text-zs-orange-dark",
             )}
           >
-            {accepted && <CheckIcon aria-hidden="true" />}
-            {known ? STAGE_LABELS[status.stage] : "Sedang diproses"}
+            {hired && <CheckIcon aria-hidden="true" />}
+            {badgeText}
           </Badge>
         </CardAction>
       </CardHeader>
 
       <CardContent className="grid gap-6">
-        <dl className="grid gap-4 rounded-xl bg-muted p-4 sm:grid-cols-3">
+        <dl className="grid gap-4 rounded-xl bg-muted p-4 sm:grid-cols-2">
           <MetaItem icon={HashIcon} label="Kode lamaran">
-            <span className="font-mono tracking-wide">{status.kode}</span>
+            <span className="font-mono tracking-wide">
+              {result.reference_code}
+            </span>
           </MetaItem>
-          <MetaItem icon={CalendarIcon} label="Tanggal melamar">
-            <time dateTime={status.submittedAt}>
-              {formatDate(status.submittedAt)}
-            </time>
-          </MetaItem>
-          <MetaItem icon={RefreshCwIcon} label="Terakhir diperbarui">
-            <time dateTime={status.updatedAt}>
-              {formatDate(status.updatedAt)}
-            </time>
-          </MetaItem>
+          {result.updated_at && (
+            <MetaItem icon={RefreshCwIcon} label="Terakhir diperbarui">
+              <time dateTime={result.updated_at}>
+                {formatDateTime(result.updated_at)}
+              </time>
+            </MetaItem>
+          )}
         </dl>
 
-        {known && stages.length > 0 && (
+        {currentIndex !== -1 && (
           <section aria-labelledby="tahapan-heading">
             <h3 id="tahapan-heading" className="text-lg">
-              Tahapan seleksi
+              Progres lamaran
             </h3>
             <ol className="mt-4">
-              {stages.map((stage, index) => {
+              {PROGRESS_STEPS.map((step, index) => {
                 const state = stepState(index);
-                const isLast = index === stages.length - 1;
+                const isCurrent = index === currentIndex;
+                const isLast = index === PROGRESS_STEPS.length - 1;
                 return (
                   <li
-                    key={stage}
-                    aria-current={index === currentIndex ? "step" : undefined}
+                    key={step}
+                    aria-current={isCurrent ? "step" : undefined}
                     className="relative flex gap-4 pb-6 last:pb-0"
                   >
                     {!isLast && (
@@ -134,7 +149,9 @@ export function StatusResult({ status }: { status: ApplicationStatus }) {
                             "font-normal text-muted-foreground",
                         )}
                       >
-                        {STAGE_LABELS[stage]}
+                        {isCurrent && label
+                          ? label
+                          : APPLICATION_STATUS_LABELS[step]}
                       </p>
                       <p
                         className={cn(
@@ -152,7 +169,7 @@ export function StatusResult({ status }: { status: ApplicationStatus }) {
           </section>
         )}
 
-        {rejected && (
+        {notSelected && (
           <div className="flex gap-3 rounded-xl bg-muted p-4">
             <HeartHandshakeIcon
               aria-hidden="true"
@@ -164,16 +181,15 @@ export function StatusResult({ status }: { status: ApplicationStatus }) {
               </p>
               <p className="mt-1 leading-relaxed">
                 Setelah melalui pertimbangan yang cermat, lamaran Anda untuk
-                posisi ini belum dapat kami lanjutkan ke tahap berikutnya. Kami
-                sangat menghargai waktu dan usaha yang telah Anda berikan, dan
-                kami mengundang Anda untuk melamar kembali pada lowongan lain
-                yang sesuai.
+                posisi ini belum lolos seleksi. Kami sangat menghargai waktu
+                dan usaha yang telah Anda berikan, dan kami mengundang Anda
+                untuk melamar kembali pada lowongan lain yang sesuai.
               </p>
             </div>
           </div>
         )}
 
-        {accepted && (
+        {hired && (
           <div className="flex gap-3 rounded-xl border border-zs-green bg-zs-green/10 p-4">
             <CircleCheckIcon
               aria-hidden="true"
@@ -216,8 +232,7 @@ function MetaItem({
 
 const STEP_TEXT: Record<StepState, string> = {
   done: "Selesai",
-  current: "Sedang berlangsung",
-  ended: "Tahap terakhir",
+  current: "Tahap saat ini",
   upcoming: "Belum dimulai",
 };
 
@@ -230,8 +245,6 @@ function StepMarker({ state, number }: { state: StepState; number: number }) {
         state === "done" && "border-primary bg-primary text-primary-foreground",
         state === "current" &&
           "border-primary bg-background text-primary ring-4 ring-primary/15",
-        state === "ended" &&
-          "border-muted-foreground/60 bg-muted text-muted-foreground",
         state === "upcoming" &&
           "border-muted-foreground/40 bg-background text-muted-foreground",
       )}

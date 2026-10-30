@@ -7,7 +7,7 @@ import { StatusForm } from "./status-form";
 export const metadata: Metadata = {
   title: "Cek Status Lamaran",
   description:
-    "Lihat tahapan seleksi lamaran Anda dengan kode lamaran dan email.",
+    "Lihat status lamaran Anda dengan kode lamaran dan email.",
 };
 
 export default function StatusPage() {
@@ -17,7 +17,7 @@ export default function StatusPage() {
         <h1 className="text-3xl sm:text-4xl">Cek Status Lamaran</h1>
         <p className="mt-3 max-w-prose text-lg text-muted-foreground">
           Masukkan kode lamaran dan email yang Anda gunakan saat melamar untuk
-          melihat tahapan seleksi.
+          melihat status lamaran Anda.
         </p>
         <div className="mt-8">
           <StatusForm />

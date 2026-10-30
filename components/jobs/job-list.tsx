@@ -1,8 +1,8 @@
-import type { JobListItem } from "@/lib/career/types";
+import type { JobSummary } from "@/lib/career/career-api";
 import { JobCard } from "./job-card";
 
 type JobListProps = {
-  jobs: JobListItem[];
+  jobs: JobSummary[];
   headingLevel?: 2 | 3;
 };
 

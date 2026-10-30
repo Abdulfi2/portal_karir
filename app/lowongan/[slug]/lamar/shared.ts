@@ -1,69 +1,32 @@
 // Dipakai bersama oleh halaman (server), form (client), dan Server Action.
 // Jangan import apa pun yang server-only di sini.
 
-import { toDateOnly } from "@/components/jobs/format";
+import type { FieldErrors } from "./validation";
 
-/** Batas ukuran CV. Satu-satunya sumber angka ini (lihat juga bodySizeLimit di next.config.ts). */
-export const MAX_CV_BYTES = 2 * 1024 * 1024;
-export const MAX_CV_LABEL = "2 MB";
-
-/** Batas panjang surat lamaran (karakter). */
-export const MAX_COVER_LETTER_CHARS = 5000;
-
-export const FIELDS = [
-  "fullName",
-  "email",
-  "phone",
-  "birthDate",
-  "address",
-  "cv",
-  "coverLetter",
-  "consent",
-] as const;
-
-export type FieldName = (typeof FIELDS)[number];
-
-export const FIELD_LABELS: Record<FieldName, string> = {
-  fullName: "Nama lengkap",
-  email: "Email",
-  phone: "No. HP",
-  birthDate: "Tanggal lahir",
-  address: "Alamat",
-  cv: "CV",
-  coverLetter: "Surat lamaran",
-  consent: "Persetujuan data",
-};
-
-/** Nilai yang dikembalikan ke form saat gagal (tanpa berkas). */
-export interface FormValues {
-  fullName: string;
-  email: string;
-  phone: string;
-  birthDate: string;
-  address: string;
-  coverLetter: string;
-  consent: boolean;
-}
-
-export type FieldErrors = Partial<Record<FieldName, string>>;
+/**
+ * Tautan kebijakan privasi di samping centang persetujuan.
+ * URL resmi masih menunggu konfirmasi; selama `null`, form menampilkan teks tanpa tautan.
+ */
+export const PRIVACY_POLICY_URL: string | null = null;
 
 export type ApplyState =
   | { status: "idle" }
   | {
       status: "error";
-      /** Pesan umum (bukan per field), mis. layanan tidak dapat dihubungi. */
-      message: string | null;
+      /** Key titik seperti HRIS, mis. "cv.education.0.level". */
       fieldErrors: FieldErrors;
-      values: FormValues;
+      /** Pesan umum di atas form (lowongan ditutup, 429, gangguan, hasil tidak pasti). */
+      formError: string | null;
     }
-  | { status: "success"; kode: string };
+  | { status: "success"; referenceCode: string; statusLabel: string };
 
 /** Tanggal hari ini (YYYY-MM-DD) di zona Asia/Jakarta. */
-export function todayInJakarta(): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
+export function todayInJakarta(now: Date = new Date()): string {
+  // en-CA memformat tanggal sebagai YYYY-MM-DD.
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(now);
 }
 
-/** Lowongan tutup bila `closesAt` (hari terakhir, tanggal WIB) sudah lewat. */
-export function isJobClosed(closesAt: string | null): boolean {
-  return closesAt !== null && toDateOnly(closesAt) < todayInJakarta();
+/** Lowongan tutup bila `close_date` (hari terakhir, YYYY-MM-DD WIB) sudah lewat. `null` = tanpa batas. */
+export function isJobClosed(closeDate: string | null, today: string = todayInJakarta()): boolean {
+  return closeDate !== null && closeDate.slice(0, 10) < today;
 }

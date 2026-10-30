@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { ArrowRightIcon } from "lucide-react";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
-import type { JobListItem } from "@/lib/career/types";
+import type { JobSummary } from "@/lib/career/career-api";
 import { EmploymentBadge } from "./employment-badge";
 import { JobMeta } from "./job-meta";
 
 type JobCardProps = {
-  job: JobListItem;
+  job: JobSummary;
   /** Tingkat judul kartu, mengikuti struktur heading halaman. */
   headingLevel?: 2 | 3;
 };
@@ -14,10 +14,12 @@ type JobCardProps = {
 /** Kartu lowongan. Seluruh kartu dapat diklik lewat tautan pada judul (stretched link). */
 export function JobCard({ job, headingLevel = 2 }: JobCardProps) {
   const Heading = headingLevel === 2 ? "h2" : "h3";
+  // Di daftar, description sudah dipotong HRIS (±300 karakter) atau string kosong.
+  const excerpt = job.description?.trim();
   return (
     <Card className="group relative h-full gap-4 transition-[box-shadow,translate] duration-200 hover:-translate-y-0.5 hover:shadow-md hover:ring-zs-green/60 focus-within:shadow-md focus-within:ring-zs-green/60 motion-reduce:hover:translate-y-0">
       <CardHeader className="gap-3">
-        <EmploymentBadge type={job.employmentType} />
+        <EmploymentBadge contractType={job.contract_type} />
         <Heading className="text-lg leading-snug sm:text-xl">
           <Link
             href={`/lowongan/${job.slug}`}
@@ -27,12 +29,11 @@ export function JobCard({ job, headingLevel = 2 }: JobCardProps) {
           </Link>
         </Heading>
       </CardHeader>
-      <CardContent>
-        <JobMeta
-          department={job.department}
-          location={job.location}
-          closesAt={job.closesAt}
-        />
+      <CardContent className="flex flex-col gap-3">
+        {excerpt && (
+          <p className="line-clamp-3 text-sm leading-relaxed">{excerpt}</p>
+        )}
+        <JobMeta unit={job.unit} closeDate={job.close_date} />
       </CardContent>
       <CardFooter className="mt-auto border-t">
         <p

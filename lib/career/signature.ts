@@ -22,8 +22,9 @@ export interface SignedHeaders {
 /**
  * Signature = hex HMAC-SHA256(secret, "{timestamp}\n{nonce}\n{METHOD}\n{path+query}\n{sha256hex(body)}").
  *
- * ASUMSI (konfirmasi ke tim HRIS): timestamp = detik unix (bukan milidetik),
- * nonce = 16 byte acak dalam hex, METHOD huruf besar, hash body & signature dalam hex huruf kecil.
+ * Sesuai kontrak HRIS (docs/career-api/README.md bagian 3): timestamp = detik unix (bukan milidetik),
+ * nonce = 16 byte acak dalam hex (32 karakter), METHOD huruf besar, hash body & signature dalam hex huruf kecil.
+ * Setiap percobaan request wajib ditandatangani ulang (timestamp & nonce baru).
  */
 export function signRequest(params: SignRequestParams): SignedHeaders {
   const timestamp = params.timestamp ?? Math.floor(Date.now() / 1000).toString();

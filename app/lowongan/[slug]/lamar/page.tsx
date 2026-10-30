@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { ArrowLeftIcon, InfoIcon } from "lucide-react";
 
 import { EmploymentBadge } from "@/components/jobs/employment-badge";
+import { formatDate, isClosed, todayInJakarta } from "@/components/jobs/format";
 import { JobMeta } from "@/components/jobs/job-meta";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
@@ -16,7 +17,6 @@ import { getJob } from "@/lib/career/client";
 import { cn } from "@/lib/utils";
 
 import { ApplyForm } from "./apply-form";
-import { isJobClosed } from "./shared";
 
 export const metadata: Metadata = {
   title: "Kirim Lamaran",
@@ -40,7 +40,7 @@ async function ApplyContent({ slug }: { slug: string }) {
   if (!job) notFound();
   // Status tutup bergantung pada tanggal hari ini, jadi dihitung per request.
   await connection();
-  const closed = isJobClosed(job.closesAt);
+  const closed = isClosed(job.close_date, todayInJakarta(new Date()));
 
   return (
     <>
@@ -52,7 +52,9 @@ async function ApplyContent({ slug }: { slug: string }) {
         Kembali ke detail lowongan
       </Link>
       <h1 className="mt-4 text-3xl sm:text-4xl">Formulir lamaran</h1>
-      <p className="mt-2 text-muted-foreground">Lengkapi data di bawah ini untuk melamar posisi berikut.</p>
+      <p className="mt-2 text-muted-foreground">
+        Isi formulir dalam 7 langkah singkat. Isian hanya tersimpan di halaman ini sampai lamaran dikirim.
+      </p>
 
       <Card className="mt-6 bg-zs-gray-soft shadow-none ring-zs-gray">
         <CardHeader>
@@ -60,11 +62,11 @@ async function ApplyContent({ slug }: { slug: string }) {
             <h2 className="text-xl">{job.title}</h2>
           </CardTitle>
           <CardAction>
-            <EmploymentBadge type={job.employmentType} />
+            <EmploymentBadge contractType={job.contract_type} />
           </CardAction>
         </CardHeader>
         <CardContent>
-          <JobMeta department={job.department} location={job.location} closesAt={job.closesAt} />
+          <JobMeta unit={job.unit} closeDate={job.close_date} />
         </CardContent>
       </Card>
 
@@ -76,7 +78,7 @@ async function ApplyContent({ slug }: { slug: string }) {
                 <InfoIcon aria-hidden="true" />
                 <AlertTitle className="font-semibold">Lowongan sudah ditutup</AlertTitle>
                 <AlertDescription className="text-foreground">
-                  Pendaftaran untuk posisi ini berakhir pada {formatDate(job.closesAt!)}. Lamaran baru tidak dapat
+                  Pendaftaran untuk posisi ini berakhir pada {formatDate(job.close_date!)}. Lamaran baru tidak dapat
                   diterima.
                 </AlertDescription>
               </Alert>
@@ -90,12 +92,6 @@ async function ApplyContent({ slug }: { slug: string }) {
         </CardContent>
       </Card>
     </>
-  );
-}
-
-function formatDate(isoDate: string): string {
-  return new Intl.DateTimeFormat("id-ID", { dateStyle: "long", timeZone: "Asia/Jakarta" }).format(
-    new Date(`${isoDate.slice(0, 10)}T00:00:00+07:00`),
   );
 }
 

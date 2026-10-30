@@ -1,30 +1,30 @@
 import { Badge } from "@/components/ui/badge";
-import type { EmploymentType } from "@/lib/career/types";
 import { cn } from "@/lib/utils";
-import { EMPLOYMENT_TYPE_LABELS } from "./format";
 
-// Pemetaan sesuai docs/UI-GUIDE.md (bagian Badge).
-const variants: Record<
-  EmploymentType,
-  { variant: "default" | "outline" | "secondary"; className?: string }
-> = {
-  tetap: { variant: "default" },
-  kontrak: { variant: "outline", className: "border-zs-orange text-zs-orange-dark" },
-  magang: { variant: "secondary" },
-  relawan: { variant: "secondary" },
-};
+type BadgeStyle = { variant: "default" | "outline" | "secondary"; className?: string };
+
+// contract_type adalah label siap tampil dari HRIS ("PKWTT (tetap)", "PKWT (kontrak)",
+// "Magang"), jadi gaya dipilih dari isi label. Pemetaan warna sesuai docs/UI-GUIDE.md.
+function styleFor(label: string): BadgeStyle {
+  const l = label.toLowerCase();
+  if (l.includes("tetap")) return { variant: "default" };
+  if (l.includes("kontrak")) {
+    return { variant: "outline", className: "border-zs-orange text-zs-orange-dark" };
+  }
+  return { variant: "secondary" };
+}
 
 export function EmploymentBadge({
-  type,
+  contractType,
   className,
 }: {
-  type: EmploymentType;
+  contractType: string;
   className?: string;
 }) {
-  const { variant, className: variantClass } = variants[type];
+  const { variant, className: variantClass } = styleFor(contractType);
   return (
     <Badge variant={variant} className={cn("h-6 px-2.5", variantClass, className)}>
-      {EMPLOYMENT_TYPE_LABELS[type]}
+      {contractType}
     </Badge>
   );
 }
