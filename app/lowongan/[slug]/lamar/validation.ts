@@ -129,7 +129,12 @@ export function isKnownErrorKey(key: string): boolean {
 // Validasi
 // ---------------------------------------------------------------------------
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+/**
+ * Email ASCII: bagian lokal dan domain tanpa titik di awal/akhir atau titik ganda, domain minimal dua label.
+ * Dipakai juga oleh cek status (app/status/actions.ts): email non-ASCII tidak bisa dikirim sebagai header.
+ */
+export const EMAIL_PATTERN =
+  /^[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+)*@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
 const URL_RE = /^https?:\/\/\S+$/;
@@ -238,7 +243,7 @@ export function validateApplication(p: ApplicationPayload, today: string): Field
   // --- Data pelamar ---
   text("job_slug", r.job_slug, "Lowongan", 120, true);
   text("full_name", r.full_name, "Nama lengkap", LIMITS.fullName, true);
-  if (text("email", r.email, "Email", LIMITS.email, true) && !EMAIL_RE.test(r.email as string))
+  if (text("email", r.email, "Email", LIMITS.email, true) && !EMAIL_PATTERN.test(r.email as string))
     add("email", "Format email tidak valid, contoh: nama@contoh.id.");
   phone("phone", r.phone, "Nomor HP");
   choice("gender", r.gender, "Jenis kelamin", GENDERS);

@@ -130,9 +130,10 @@ function CoverLetterInput({
   function onSelect(selected: File | undefined) {
     if (!selected) return;
     const isPdf = selected.type === "application/pdf" || selected.name.toLowerCase().endsWith(".pdf");
-    if (!isPdf) return onChange(null, "Surat lamaran harus berupa PDF.");
+    // Pilihan baru yang ditolak tidak membuang PDF yang sudah diterima sebelumnya.
+    if (!isPdf) return onChange(file, "Surat lamaran harus berupa PDF.");
     if (selected.size > LIMITS.coverLetterMaxBytes) {
-      return onChange(null, `Ukuran surat lamaran maksimal ${maxLabel}. Simpan ulang PDF dengan ukuran lebih kecil.`);
+      return onChange(file, `Ukuran surat lamaran maksimal ${maxLabel}. Simpan ulang PDF dengan ukuran lebih kecil.`);
     }
     onChange(selected, null);
   }

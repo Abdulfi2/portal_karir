@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState, type ComponentProps } from "react";
 import { CameraIcon, Trash2Icon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -10,16 +10,38 @@ import { LIMITS } from "@/lib/career/career-api";
 import { cn } from "@/lib/utils";
 
 import { PRIVACY_POLICY_URL } from "../shared";
-import { compressPhoto, PhotoDecodeError } from "./compress-photo";
+import { compressPhoto, PHOTO_INPUT_MAX_BYTES, PhotoError } from "./compress-photo";
 import { formatBytes, type StepProps } from "./draft";
 import { CheckboxField, errorId, fieldA11y, fieldId, hintId, RequiredMark } from "./fields";
 
 export interface PhotoValue {
   file: File;
-  /** Object URL untuk pratinjau; dicabut oleh pemilik state saat foto diganti/dihapus. */
-  url: string;
   originalSize: number;
 }
+
+/**
+ * Pratinjau berkas lokal. Object URL dibuat di effect dan dicabut saat cleanup, jadi dibuat ulang
+ * bila komponen ditampilkan lagi (mis. route disembunyikan lalu dibuka kembali oleh <Activity>).
+ */
+export function PhotoPreview({ file, alt, ...props }: { file: File; alt: string } & ComponentProps<"img">) {
+  const ref = useRef<HTMLImageElement>(null);
+  useEffect(() => {
+    const url = URL.createObjectURL(file);
+    if (ref.current) ref.current.src = url;
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+  // Pratinjau blob lokal; next/image tidak dipakai untuk object URL.
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img ref={ref} alt={alt} {...props} />;
+}
+
+const PHOTO_ERROR_MESSAGES: Record<PhotoError["reason"], string> = {
+  "too-large": `Ukuran berkas foto maksimal ${formatBytes(PHOTO_INPUT_MAX_BYTES)}. Pilih foto lain.`,
+  "not-image": "Berkas ini bukan foto JPG/PNG yang valid.",
+  unsupported:
+    'Foto tidak bisa dibuka di browser ini (mis. format HEIC dari iPhone). Pilih foto JPG atau PNG, atau atur kamera ke format "Paling Kompatibel".',
+  failed: "Foto gagal diproses (mungkin rusak atau terlalu besar untuk perangkat ini). Coba pilih foto lain.",
+};
 
 export function StepPhoto({
   draft,
@@ -95,14 +117,10 @@ function PhotoInput({
     setProcessing(true);
     try {
       const file = await compressPhoto(selected, LIMITS.photoMaxBytes);
-      onChange({ file, url: URL.createObjectURL(file), originalSize: selected.size }, null);
+      onChange({ file, originalSize: selected.size }, null);
     } catch (err) {
-      onChange(
-        null,
-        err instanceof PhotoDecodeError
-          ? "Foto tidak bisa dibuka di browser ini (mis. format HEIC dari iPhone). Pilih foto JPG atau PNG, atau atur kamera ke format \"Paling Kompatibel\"."
-          : "Foto gagal diproses. Coba pilih foto lain.",
-      );
+      // Foto sebelumnya yang sudah valid tetap dipakai; hanya pesan error yang ditampilkan.
+      onChange(photo, err instanceof PhotoError ? PHOTO_ERROR_MESSAGES[err.reason] : PHOTO_ERROR_MESSAGES.failed);
     } finally {
       setProcessing(false);
       if (inputRef.current) inputRef.current.value = "";
@@ -132,9 +150,7 @@ function PhotoInput({
           {processing ? (
             <Spinner aria-hidden="true" className="size-6 text-zs-green-dark" />
           ) : photo ? (
-            // Pratinjau blob lokal; next/image tidak dipakai untuk object URL.
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={photo.url} alt="Pratinjau pas foto" className="size-full object-cover" />
+            <PhotoPreview file={photo.file} alt="Pratinjau pas foto" className="size-full object-cover" />
           ) : (
             <CameraIcon aria-hidden="true" className="size-8 text-zs-green-dark" />
           )}

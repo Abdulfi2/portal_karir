@@ -103,6 +103,16 @@ type ApplyState =
 | apply-server-agent | `app/lowongan/[slug]/lamar/{actions.ts,shared.ts,validation.ts}` |
 | apply-ui-agent | `app/lowongan/[slug]/lamar/{page.tsx,apply-form.tsx}` + komponen baru di `app/lowongan/[slug]/lamar/_components/**` |
 
+### Status Fase 4 (30 Okt 2026)
+
+Selesai dan teruji di mode mock: E2E browser 10/10 kasus (desktop & 390 px), review independen tanpa temuan kritis, 2 temuan high (data form hilang saat kirim gagal / Ringkasan crash) sudah diperbaiki. Belum teruji ke HRIS asli karena belum ada lowongan terbuka.
+
+**Sebelum peluncuran:**
+- `PRIVACY_POLICY_URL` di `app/lowongan/[slug]/lamar/shared.ts` wajib diisi (README kontrak bagian 9).
+- Uji terima README kontrak bagian 11 terhadap HRIS dengan lowongan uji dari BSD (kirim lamaran minimal & lengkap, 422, status).
+- Rate limiting di proxy/hosting: jatah HRIS dipakai bersama (GET 60/menit, POST 20/menit per IP portal).
+- Jam server portal tersinkron NTP (toleransi signature 300 detik).
+
 ## Status (30 Okt 2026)
 
 Fase 1–3 selesai di branch `feat/portal-karir`. Lint, type check, dan build lolos. Tes E2E di browser (mode mock, 1280 px & 390 px) lolos. Review keamanan tidak menemukan masalah kritis, dan semua temuan medium/low di bawah ini sudah diperbaiki kecuali yang tercantum.

@@ -30,13 +30,26 @@ import { StepReview } from "./_components/step-review";
 import { StepSkills } from "./_components/step-skills";
 import { StepIndicator } from "./_components/wizard-nav";
 import { submitApplicationAction } from "./actions";
-import { todayInJakarta, type ApplyState } from "./shared";
+import { SUBMIT_UNCERTAIN_MESSAGE, todayInJakarta, type ApplyState } from "./shared";
 import { normalizePayload, STEPS, stepForErrorKey, validateApplication, type FieldErrors } from "./validation";
 
 const initialState: ApplyState = { status: "idle" };
 const STEP_TITLES = STEPS.map((s) => s.title);
 const LAST_STEP = STEP_TITLES.length;
 const REVIEW_STEP = LAST_STEP;
+
+/**
+ * Server Action yang tidak melempar. Bila panggilannya sendiri gagal (offline, deployment baru
+ * "Failed to find Server Action", 502/504 proxy, body terlalu besar), error tidak sampai ke error.tsx
+ * (isian dan berkas akan hilang); hasilnya dianggap belum pasti seperti status 0 dari API.
+ */
+async function submitSafely(prev: ApplyState, formData: FormData): Promise<ApplyState> {
+  try {
+    return await submitApplicationAction(prev, formData);
+  } catch {
+    return { status: "error", fieldErrors: {}, formError: SUBMIT_UNCERTAIN_MESSAGE };
+  }
+}
 
 const linkButton = cn(buttonVariants({ size: "lg" }), "h-11 px-5");
 
@@ -81,12 +94,13 @@ function focusElement(el: HTMLElement | null) {
 type FocusRequest = { target: "heading" | "invalid" | "success" } | null;
 
 export function ApplyForm({ jobSlug, jobTitle }: { jobSlug: string; jobTitle: string }) {
-  const [state, dispatch, pending] = useActionState(submitApplicationAction, initialState);
+  const [state, dispatch, pending] = useActionState(submitSafely, initialState);
 
   // Semua isian hanya di state React (keputusan PM: tanpa sessionStorage).
   const [draft, setDraft] = useState(() => initialDraft(jobSlug));
   const [photo, setPhoto] = useState<PhotoValue | null>(null);
   const [coverLetter, setCoverLetter] = useState<File | null>(null);
+  const [coverLetterRejected, setCoverLetterRejected] = useState(false);
   const [noExperience, setNoExperience] = useState(false);
   const [dirty, setDirty] = useState(false);
 
@@ -121,10 +135,11 @@ export function ApplyForm({ jobSlug, jobTitle }: { jobSlug: string; jobTitle: st
       }
       setFocusRequest({ target: "invalid" });
     } else if (state.status === "success") {
-      // Lamaran tersimpan: buang isian (object URL foto dicabut oleh effect di bawah).
+      // Lamaran tersimpan: buang isian (object URL pratinjau dicabut oleh PhotoPreview).
       setDraft(initialDraft(jobSlug));
       setPhoto(null);
       setCoverLetter(null);
+      setCoverLetterRejected(false);
       setNoExperience(false);
       setErrors({});
       setFormError(null);
@@ -132,13 +147,6 @@ export function ApplyForm({ jobSlug, jobTitle }: { jobSlug: string; jobTitle: st
       setFocusRequest({ target: "success" });
     }
   }
-
-  // Cabut object URL pratinjau saat foto diganti/dihapus atau komponen dilepas.
-  useEffect(() => {
-    if (!photo) return;
-    const url = photo.url;
-    return () => URL.revokeObjectURL(url);
-  }, [photo]);
 
   // Peringatan saat menutup/memuat ulang halaman bila ada isian yang belum dikirim.
   useEffect(() => {
@@ -193,6 +201,20 @@ export function ApplyForm({ jobSlug, jobTitle }: { jobSlug: string; jobTitle: st
     goTo(step + 1);
   }
 
+  /** Penunjuk langkah: langkah sebelumnya bebas; ringkasan hanya bila semua isian valid. */
+  function onSelectStep(next: number) {
+    if (next === REVIEW_STEP) {
+      const all = validateAll(draft, photo);
+      const first = earliestErrorStep(all);
+      if (first !== null) {
+        setErrors(all);
+        goTo(first, "invalid");
+        return;
+      }
+    }
+    goTo(next);
+  }
+
   function onSubmitApplication() {
     if (pending) return;
     const all = validateAll(draft, photo);
@@ -240,7 +262,7 @@ export function ApplyForm({ jobSlug, jobTitle }: { jobSlug: string; jobTitle: st
         current={step}
         reached={reached}
         errorSteps={errorSteps}
-        onSelect={(s) => goTo(s)}
+        onSelect={onSelectStep}
       />
 
       <div>
@@ -310,6 +332,7 @@ export function ApplyForm({ jobSlug, jobTitle }: { jobSlug: string; jobTitle: st
             coverLetter={coverLetter}
             onCoverLetterChange={(file, error) => {
               setCoverLetter(file);
+              setCoverLetterRejected(error !== null && file === null);
               setFieldError("cover_letter", error);
               setDirty(true);
             }}
@@ -331,6 +354,7 @@ export function ApplyForm({ jobSlug, jobTitle }: { jobSlug: string; jobTitle: st
             draft={draft}
             photo={photo}
             coverLetter={coverLetter}
+            coverLetterRejected={coverLetterRejected}
             noExperience={noExperience}
             onEdit={(s) => goTo(s)}
           />

@@ -20,6 +20,14 @@ export type ApplyState =
     }
   | { status: "success"; referenceCode: string; statusLabel: string };
 
+/**
+ * Hasil kirim tidak pasti (koneksi putus/timeout setelah POST mungkin terkirim). Dipakai Server Action
+ * untuk status 0 dan oleh form bila panggilan action itu sendiri gagal. Jangan kirim ulang otomatis (README 7.2).
+ */
+export const SUBMIT_UNCERTAIN_MESSAGE =
+  "Status pengiriman belum pasti karena koneksi terputus. Lamaran Anda mungkin sudah diterima. " +
+  "Sebelum mengirim ulang, cek status dengan email Anda atau hubungi BSD.";
+
 /** Tanggal hari ini (YYYY-MM-DD) di zona Asia/Jakarta. */
 export function todayInJakarta(now: Date = new Date()): string {
   // en-CA memformat tanggal sebagai YYYY-MM-DD.

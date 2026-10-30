@@ -18,10 +18,11 @@ export function toDateOnly(iso: string): string {
   return iso.slice(0, 10);
 }
 
-/** "30 November 2026". */
+/** "30 November 2026". Nilai yang bukan tanggal valid dikembalikan apa adanya (format() melempar RangeError). */
 export function formatDate(iso: string): string {
   // Tengah hari WIB, supaya tanggal tidak bergeser saat diformat.
-  return dateFormatter.format(new Date(`${toDateOnly(iso)}T12:00:00+07:00`));
+  const date = new Date(`${toDateOnly(iso)}T12:00:00+07:00`);
+  return Number.isNaN(date.getTime()) ? iso : dateFormatter.format(date);
 }
 
 /** Tanggal hari ini (WIB) sebagai YYYY-MM-DD. */

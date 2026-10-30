@@ -4,7 +4,7 @@ import type { ApplicationRequest } from "@/lib/career/career-api";
 import { LIMITS } from "@/lib/career/career-api";
 import { CareerApiError, getJob, isValidSlug, submitApplication } from "@/lib/career/client";
 
-import { isJobClosed, todayInJakarta, type ApplyState } from "./shared";
+import { isJobClosed, SUBMIT_UNCERTAIN_MESSAGE, todayInJakarta, type ApplyState } from "./shared";
 import { isKnownErrorKey, normalizePayload, validateApplication, type FieldErrors } from "./validation";
 
 // PRIVASI: action ini menerima data pribadi dan berkas pelamar.
@@ -15,13 +15,10 @@ const INVALID_DATA = "Data lamaran belum valid. Periksa kembali isian Anda.";
 const JOB_NOT_FOUND = "Lowongan tidak ditemukan atau sudah tidak menerima lamaran.";
 const JOB_CLOSED = "Lowongan ini sudah ditutup dan tidak menerima lamaran lagi.";
 const TOO_MANY = "Terlalu banyak permintaan. Silakan coba lagi beberapa saat lagi; isian Anda tetap tersimpan di form.";
-const UNCERTAIN =
-  "Status pengiriman belum pasti karena koneksi terputus. Lamaran Anda mungkin sudah diterima. " +
-  "Sebelum mengirim ulang, cek status dengan email Anda atau hubungi BSD.";
 const TOO_LARGE = "Ukuran lamaran terlalu besar. Perkecil pas foto atau surat lamaran (PDF) lalu kirim lagi.";
 
-// Pesan 422 dari HRIS tidak diteruskan apa adanya. Email sengaja netral (README 7.1): portal tidak boleh
-// dipakai untuk mengecek apakah seseorang pernah melamar.
+// Pesan 422 dari HRIS (bahasa Indonesia, README 7.1) diteruskan, kecuali email yang sengaja netral: portal
+// tidak boleh dipakai untuk mengecek apakah seseorang pernah melamar. Pesan portal hanya cadangan bila kosong.
 const API_FIELD_ERROR = "Data pada kolom ini tidak valid.";
 const API_EMAIL_ERROR = "Email ini belum dapat digunakan. Periksa kembali atau gunakan email lain.";
 const PHOTO_ERROR = "Pas foto harus berupa JPG atau PNG, maksimal 1 MB.";
@@ -68,17 +65,20 @@ async function readCoverLetter(value: FormDataEntryValue | null): Promise<Upload
   };
 }
 
-/** Error 422 HRIS → state form. Pesan server diganti pesan portal. */
+/** Error 422 HRIS → state form. Pesan server diteruskan, kecuali `email` (netral) dan `job_slug` (pesan umum). */
 function fromValidationError(apiErrors: Record<string, string[]>): ApplyState {
   const fieldErrors: FieldErrors = {};
   let formError: string | null = null;
   for (const key of Object.keys(apiErrors)) {
+    const raw = apiErrors[key];
+    const messages = Array.isArray(raw) ? raw.filter((m) => typeof m === "string" && m.trim() !== "") : [];
+    const orFallback = (fallback: string) => (messages.length > 0 ? messages : [fallback]);
     if (key === "job_slug") formError = JOB_CLOSED;
     else if (key === "email") fieldErrors.email = [API_EMAIL_ERROR];
-    else if (key === "photo") fieldErrors.photo = [PHOTO_ERROR];
-    else if (key === "cover_letter") fieldErrors.cover_letter = [COVER_LETTER_ERROR];
+    else if (key === "photo") fieldErrors.photo = orFallback(PHOTO_ERROR);
+    else if (key === "cover_letter") fieldErrors.cover_letter = orFallback(COVER_LETTER_ERROR);
     else {
-      fieldErrors[key] = [API_FIELD_ERROR];
+      fieldErrors[key] = orFallback(API_FIELD_ERROR);
       // Key yang tidak dikenal form tidak punya tempat tampil: beri pesan umum juga.
       if (!isKnownErrorKey(key)) formError ??= INVALID_DATA;
     }
@@ -149,7 +149,7 @@ export async function submitApplicationAction(_prev: ApplyState, formData: FormD
     if (err.status === 429) return fail({}, TOO_MANY);
     if (err.status === 413) return fail({}, TOO_LARGE); // dicek ulang di klien API, tanpa memanggil HRIS
     // 0 = koneksi putus/timeout setelah POST mungkin terkirim, atau 2xx dengan respons tak terbaca.
-    if (err.status === 0) return fail({}, UNCERTAIN);
+    if (err.status === 0) return fail({}, SUBMIT_UNCERTAIN_MESSAGE);
     return fail({}, GENERIC_ERROR);
   }
 }

@@ -32,6 +32,7 @@ const TIMEOUT_MS = 15_000;
 /** Jeda sebelum satu kali retry GET (README 7.2). */
 const GET_RETRY_DELAY_MS = 1_000;
 const JOBS_PER_PAGE = 50;
+const JOBS_MAX_PAGES = 20;
 
 /** Tag cache untuk revalidateTag() bila perlu menyegarkan daftar/detail lowongan. */
 export const JOBS_CACHE_TAG = "career-jobs";
@@ -187,17 +188,20 @@ export async function getJobs(): Promise<JobSummary[]> {
 
   if (isMockMode()) return mockGetJobs();
 
-  const jobs: JobSummary[] = [];
-  for (let page = 1; ; page++) {
+  // Per slug: lowongan yang bergeser antarhalaman selama paginasi tidak muncul dua kali.
+  const jobs = new Map<string, JobSummary>();
+  // Batas keras: respons yang tidak konsisten (total tak tercapai) tidak membuat loop tanpa akhir.
+  for (let page = 1; page <= JOBS_MAX_PAGES; page++) {
     const res = await request<JobListResponse>("GET", `/api/v1/career/jobs?per_page=${JOBS_PER_PAGE}&page=${page}`, {
       endpoint: "jobs",
     });
     if (!res || !Array.isArray(res.data) || typeof res.meta?.total !== "number") {
       throw new CareerApiError(502, INVALID_RESPONSE);
     }
-    jobs.push(...res.data);
-    if (res.data.length === 0 || jobs.length >= res.meta.total) return jobs;
+    for (const job of res.data) if (!jobs.has(job.slug)) jobs.set(job.slug, job);
+    if (res.data.length === 0 || jobs.size >= res.meta.total) break;
   }
+  return [...jobs.values()];
 }
 
 /** Detail lowongan; null bila slug tidak valid atau tidak ada/ditutup (404). Di-cache beberapa menit. */

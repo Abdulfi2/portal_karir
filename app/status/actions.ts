@@ -4,6 +4,7 @@ import "server-only";
 
 import type { ApplicationStatusResponse } from "@/lib/career/career-api";
 import { CareerApiError, getApplicationStatus } from "@/lib/career/client";
+import { EMAIL_PATTERN } from "@/app/lowongan/[slug]/lamar/validation";
 
 export type StatusFormState = {
   /** Nilai yang diketik pelamar, dikembalikan agar form tidak kosong setelah submit. */
@@ -16,7 +17,6 @@ export type StatusFormState = {
 
 // Kontrak: "ZS-" + 8 huruf besar/angka (README 4.3). Kode tidak peka huruf besar/kecil.
 const KODE_PATTERN = /^ZS-[A-Z0-9]{8}$/;
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const EMAIL_MAX = 150;
 
 /**
