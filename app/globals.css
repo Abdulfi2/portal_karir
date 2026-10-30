@@ -1,26 +1,71 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+ * Token brand Zakat Sukses (skill zs-brand-guard).
+ * Brand hanya punya tema terang, jadi tidak ada varian dark mode.
+ *
+ * Lima warna resmi: zs-green, zs-orange, zs-text, zs-gray, putih.
+ * zs-green-dark & zs-orange-dark adalah shade gelap dari warna resmi,
+ * dipakai HANYA untuk teks kecil / latar tombol agar kontras >= 4.5:1 (WCAG AA).
+ * Hijau & oranye resmi kontrasnya ~3.3:1 dan ~3.1:1 terhadap putih, cukup
+ * untuk judul besar, border, dan ring fokus, tapi tidak untuk teks body.
+ */
+@theme {
+  --color-zs-green: #769826;
+  --color-zs-green-dark: #5a741d;
+  --color-zs-orange: #ef6905;
+  --color-zs-orange-dark: #b54e00;
+  --color-zs-text: #3f3a3a;
+  --color-zs-gray: #e6e6e6;
+  --color-zs-gray-soft: #f5f5f5;
+  --color-white: #ffffff;
+
+  --font-heading: var(--font-montserrat), var(--font-poppins), Arial, Helvetica,
+    sans-serif;
+  --font-sans: var(--font-poppins), var(--font-montserrat), Arial, Helvetica,
+    sans-serif;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html {
+    color-scheme: light;
   }
-}
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  body {
+    background-color: var(--color-white);
+    color: var(--color-zs-text);
+    font-family: var(--font-sans);
+    line-height: 1.5;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-heading);
+    font-weight: 700;
+    line-height: 1.25;
+    color: var(--color-zs-green-dark);
+  }
+
+  /* Judul besar (>= 20px bold) boleh hijau resmi: lolos AA teks besar (3:1). */
+  h1,
+  h2 {
+    color: var(--color-zs-green);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-zs-orange);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }
