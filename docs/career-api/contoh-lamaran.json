@@ -1,0 +1,111 @@
+{
+  "job_slug": "staf-keuangan-karawang",
+  "full_name": "Siti Aminah",
+  "email": "siti.aminah@example.com",
+  "phone": "081234567890",
+  "gender": "F",
+  "birth_date": "1998-04-12",
+  "address": "Jl. Tuparev No. 12, RT 02/RW 05, Karawang Barat, Kab. Karawang, Jawa Barat 41311",
+  "willing_other_position": true,
+  "consent": true,
+  "photo": {
+    "filename": "pas-foto.png",
+    "content_base64": "iVBORw0KGgoAAAANSUhEUgAAAAMAAAAECAAAAABuRtrbAAAAD0lEQVR4nGM4ceIEAxIGAEsQCWHbl2nrAAAAAElFTkSuQmCC"
+  },
+  "cover_letter": {
+    "filename": "surat-lamaran-siti-aminah.pdf",
+    "content_base64": "JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA1OTUgODQyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSA0IDAgUiA+PiA+PiAvQ29udGVudHMgNSAwIFIgPj4KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUxIC9CYXNlRm9udCAvSGVsdmV0aWNhID4+CmVuZG9iago1IDAgb2JqCjw8IC9MZW5ndGggNTMgPj4Kc3RyZWFtCkJUIC9GMSAxNCBUZiA3MiA3NzAgVGQgKFN1cmF0IGxhbWFyYW4gLSBjb250b2gpIFRqIEVUCmVuZHN0cmVhbQplbmRvYmoKeHJlZgowIDYKMDAwMDAwMDAwMCA2NTUzNSBmIAowMDAwMDAwMDA5IDAwMDAwIG4gCjAwMDAwMDAwNTggMDAwMDAgbiAKMDAwMDAwMDExNSAwMDAwMCBuIAowMDAwMDAwMjQxIDAwMDAwIG4gCjAwMDAwMDAzMTEgMDAwMDAgbiAKdHJhaWxlcgo8PCAvU2l6ZSA2IC9Sb290IDEgMCBSID4+CnN0YXJ0eHJlZgo0MTQKJSVFT0YK"
+  },
+  "cv": {
+    "birth_place": "Karawang",
+    "domicile_city": "Karawang",
+    "summary": "Lulusan akuntansi dengan pengalaman 3 tahun mengelola keuangan lembaga nirlaba, terbiasa menyusun laporan sesuai PSAK 109 dan mendampingi audit tahunan.",
+    "linkedin_url": "https://www.linkedin.com/in/siti-aminah-contoh",
+    "portfolio_url": null,
+    "expected_salary": 5000000,
+    "available_from": "2027-01-04",
+    "education": [
+      {
+        "level": "S1",
+        "institution": "Universitas Singaperbangsa Karawang",
+        "major": "Akuntansi",
+        "start_year": 2016,
+        "end_year": 2020,
+        "score": "3.45"
+      },
+      {
+        "level": "SMK",
+        "institution": "SMK Negeri 1 Karawang",
+        "major": "Akuntansi dan Keuangan Lembaga",
+        "start_year": 2013,
+        "end_year": 2016,
+        "score": "87,5"
+      }
+    ],
+    "experiences": [
+      {
+        "organization": "Yayasan Peduli Umat Karawang",
+        "position": "Staf Keuangan",
+        "employment_type": "kontrak",
+        "start_month": "2021-02",
+        "end_month": null,
+        "description": "Menyusun laporan keuangan bulanan, rekonsiliasi bank, dan pencatatan penerimaan zakat serta infak."
+      },
+      {
+        "organization": "KAP Rahman & Rekan",
+        "position": "Asisten Auditor",
+        "employment_type": "magang",
+        "start_month": "2019-07",
+        "end_month": "2019-12",
+        "description": null
+      }
+    ],
+    "organizations": [
+      {
+        "name": "BEM Fakultas Ekonomi dan Bisnis Unsika",
+        "role": "Bendahara",
+        "start_year": 2018,
+        "end_year": 2019,
+        "description": "Mengelola kas organisasi dan menyusun laporan pertanggungjawaban kegiatan."
+      }
+    ],
+    "trainings": [
+      {
+        "name": "Brevet Pajak A & B",
+        "organizer": "Ikatan Akuntan Indonesia",
+        "year": 2021,
+        "certificate_number": "123/BRV/2021"
+      },
+      {
+        "name": "Pelatihan Amil Zakat Tingkat Dasar",
+        "organizer": null,
+        "year": 2022,
+        "certificate_number": null
+      }
+    ],
+    "skills": [
+      { "name": "Microsoft Excel", "level": "mahir" },
+      { "name": "Akuntansi ZIS (PSAK 109)", "level": "menengah" },
+      { "name": "Perpajakan", "level": "dasar" }
+    ],
+    "languages": [
+      { "name": "Bahasa Indonesia", "level": "penutur_asli" },
+      { "name": "Bahasa Inggris", "level": "menengah" }
+    ],
+    "achievements": [
+      {
+        "title": "Juara 2 Lomba Akuntansi Tingkat Provinsi Jawa Barat",
+        "year": 2019,
+        "description": null
+      }
+    ],
+    "references": [
+      {
+        "name": "Budi Santoso",
+        "relationship": "Atasan langsung",
+        "organization": "Yayasan Peduli Umat Karawang",
+        "phone": "081298765432"
+      }
+    ]
+  }
+}

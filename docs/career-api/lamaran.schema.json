@@ -1,0 +1,324 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hris.appzs.my.id/docs/career-api/lamaran.schema.json",
+  "title": "Body POST /api/v1/career/applications",
+  "description": "Lamaran dari portal karir dengan CV terstruktur. HRIS tetap penegak aturan; schema ini cermin untuk validasi di sisi portal. Aturan yang bergantung pada tanggal hari ini atau antar-field hanya ditulis di description. Server mengabaikan field di luar daftar; schema ini sengaja menolaknya (additionalProperties: false) agar salah ketik nama field cepat ketahuan.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "job_slug",
+    "full_name",
+    "email",
+    "phone",
+    "gender",
+    "birth_date",
+    "address",
+    "willing_other_position",
+    "consent",
+    "photo",
+    "cv"
+  ],
+  "properties": {
+    "job_slug": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "description": "Slug lowongan dari GET /jobs. Lowongan yang tidak ada atau sudah ditutup menghasilkan 422 pada key job_slug."
+    },
+    "full_name": { "$ref": "#/$defs/requiredText", "maxLength": 150 },
+    "email": {
+      "type": "string",
+      "format": "email",
+      "maxLength": 150,
+      "description": "Disimpan huruf kecil. Satu email hanya bisa melamar satu kali per lowongan (422 pada key email)."
+    },
+    "phone": { "$ref": "#/$defs/phone" },
+    "gender": {
+      "type": "string",
+      "enum": ["M", "F"],
+      "description": "M = Laki-laki, F = Perempuan."
+    },
+    "birth_date": {
+      "$ref": "#/$defs/date",
+      "description": "YYYY-MM-DD. Usia minimal 15 tahun pada hari pengiriman (zona Asia/Jakarta)."
+    },
+    "address": { "$ref": "#/$defs/requiredText", "maxLength": 500 },
+    "willing_other_position": {
+      "type": "boolean",
+      "description": "Bersedia ditempatkan di posisi lain bila tidak lolos di posisi yang dilamar."
+    },
+    "consent": {
+      "const": true,
+      "description": "Persetujuan pemrosesan data pribadi (UU 27/2022 PDP). Wajib true."
+    },
+    "photo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["filename", "content_base64"],
+      "description": "Pas foto, WAJIB. Jenis asli (dibaca dari isi, bukan nama) harus JPG atau PNG. Maksimal 1024 KB setelah didekode (bisa diubah server lewat CAREER_API_PHOTO_MAX_KB). Disarankan rasio 3:4, minimal 300x400 px (tidak divalidasi).",
+      "properties": {
+        "filename": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Nama berkas, mis. pas-foto.jpg. Hanya untuk tampilan; jenis berkas ditentukan dari isinya."
+        },
+        "content_base64": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 1398104,
+          "pattern": "^[A-Za-z0-9+/]+={0,2}$",
+          "description": "Base64 standar (RFC 4648, bukan base64url) TANPA awalan data:image/...;base64,. 1398104 karakter = 1024 KB setelah didekode."
+        }
+      }
+    },
+    "cover_letter": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["filename", "content_base64"],
+      "description": "Surat lamaran, OPSIONAL. Isi asli (dibaca dari isi, bukan nama) harus PDF. Maksimal CAREER_API_DOCUMENT_MAX_KB setelah didekode (bawaan 1024 KB). Portal menjaga body total ≤ 3 MB (lihat README).",
+      "properties": {
+        "filename": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Nama berkas, mis. surat-lamaran.pdf. Hanya untuk tampilan."
+        },
+        "content_base64": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 1398104,
+          "pattern": "^[A-Za-z0-9+/]+={0,2}$",
+          "description": "Base64 standar TANPA awalan data:application/pdf;base64,. 1398104 karakter = 1024 KB setelah didekode."
+        }
+      }
+    },
+    "cv": { "$ref": "#/$defs/cv" }
+  },
+  "$defs": {
+    "requiredText": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S",
+      "description": "Teks wajib. Server men-trim spasi; string yang kosong setelah di-trim dianggap tidak diisi."
+    },
+    "optionalText": {
+      "type": ["string", "null"],
+      "description": "Teks opsional. String kosong dianggap null oleh server."
+    },
+    "phone": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 30,
+      "pattern": "^[0-9+\\-\\s()]+$",
+      "description": "Angka, spasi, +, -, dan tanda kurung. Contoh 081234567890 atau +62 812-3456-7890."
+    },
+    "date": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "month": {
+      "type": "string",
+      "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+      "description": "YYYY-MM."
+    },
+    "year": {
+      "type": ["integer", "null"],
+      "minimum": 1950,
+      "description": "Tahun empat digit, maksimal tahun ini."
+    },
+    "url": {
+      "type": ["string", "null"],
+      "maxLength": 200,
+      "pattern": "^https?://",
+      "description": "URL http atau https, maksimal 200 karakter."
+    },
+    "level3": {
+      "type": "string",
+      "enum": ["dasar", "menengah", "mahir"],
+      "description": "dasar = Dasar, menengah = Menengah, mahir = Mahir."
+    },
+    "cv": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["birth_place", "domicile_city", "summary", "education", "skills"],
+      "properties": {
+        "birth_place": { "$ref": "#/$defs/requiredText", "maxLength": 100 },
+        "domicile_city": { "$ref": "#/$defs/requiredText", "maxLength": 100 },
+        "summary": {
+          "$ref": "#/$defs/requiredText",
+          "minLength": 30,
+          "maxLength": 1000,
+          "description": "Ringkasan profil, 30 sampai 1000 karakter."
+        },
+        "linkedin_url": { "$ref": "#/$defs/url" },
+        "portfolio_url": { "$ref": "#/$defs/url" },
+        "expected_salary": {
+          "type": ["integer", "null"],
+          "minimum": 0,
+          "maximum": 1000000000,
+          "description": "Gaji yang diharapkan, rupiah per bulan, bilangan bulat tanpa titik."
+        },
+        "available_from": {
+          "anyOf": [{ "$ref": "#/$defs/date" }, { "type": "null" }],
+          "description": "Tanggal siap bekerja, YYYY-MM-DD, tidak boleh sebelum hari ini (Asia/Jakarta)."
+        },
+        "education": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "items": { "$ref": "#/$defs/education" }
+        },
+        "experiences": {
+          "type": ["array", "null"],
+          "maxItems": 15,
+          "items": { "$ref": "#/$defs/experience" },
+          "description": "Boleh kosong atau tidak dikirim (lulusan baru)."
+        },
+        "organizations": {
+          "type": ["array", "null"],
+          "maxItems": 10,
+          "items": { "$ref": "#/$defs/organization" }
+        },
+        "trainings": {
+          "type": ["array", "null"],
+          "maxItems": 20,
+          "items": { "$ref": "#/$defs/training" }
+        },
+        "skills": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 30,
+          "items": { "$ref": "#/$defs/skill" },
+          "description": "Nama keahlian tidak boleh dobel tanpa membedakan huruf besar/kecil (\"Excel\" dan \"excel\" dianggap sama)."
+        },
+        "languages": {
+          "type": ["array", "null"],
+          "maxItems": 10,
+          "items": { "$ref": "#/$defs/language" }
+        },
+        "achievements": {
+          "type": ["array", "null"],
+          "maxItems": 10,
+          "items": { "$ref": "#/$defs/achievement" }
+        },
+        "references": {
+          "type": ["array", "null"],
+          "maxItems": 3,
+          "items": { "$ref": "#/$defs/reference" }
+        }
+      }
+    },
+    "education": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["level", "institution"],
+      "description": "Bila start_year dan end_year sama-sama diisi, end_year >= start_year. end_year null = masih menempuh; maksimal tahun ini + 6 (perkiraan lulus).",
+      "properties": {
+        "level": {
+          "type": "string",
+          "enum": ["SD", "SMP", "SMA", "SMK", "MA", "D1", "D2", "D3", "D4", "S1", "S2", "S3"]
+        },
+        "institution": { "$ref": "#/$defs/requiredText", "maxLength": 150 },
+        "major": { "$ref": "#/$defs/optionalText", "maxLength": 150 },
+        "start_year": { "$ref": "#/$defs/year" },
+        "end_year": {
+          "type": ["integer", "null"],
+          "minimum": 1950,
+          "description": "Maksimal tahun ini + 6; >= start_year."
+        },
+        "score": {
+          "$ref": "#/$defs/optionalText",
+          "maxLength": 10,
+          "description": "IPK atau nilai sebagai STRING, mis. \"3.45\" atau \"87,5\". Tidak dihitung server."
+        }
+      }
+    },
+    "experience": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["organization", "position", "employment_type", "start_month"],
+      "description": "start_month dan end_month tidak boleh melewati bulan ini. end_month null = masih bekerja; bila diisi harus >= start_month.",
+      "properties": {
+        "organization": { "$ref": "#/$defs/requiredText", "maxLength": 150 },
+        "position": { "$ref": "#/$defs/requiredText", "maxLength": 100 },
+        "employment_type": {
+          "type": "string",
+          "enum": ["tetap", "kontrak", "magang", "paruh_waktu", "lepas", "relawan"]
+        },
+        "start_month": { "$ref": "#/$defs/month" },
+        "end_month": {
+          "anyOf": [{ "$ref": "#/$defs/month" }, { "type": "null" }]
+        },
+        "description": { "$ref": "#/$defs/optionalText", "maxLength": 1000 }
+      }
+    },
+    "organization": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "role"],
+      "description": "Aturan tahun sama dengan pendidikan: end_year >= start_year bila keduanya diisi.",
+      "properties": {
+        "name": { "$ref": "#/$defs/requiredText", "maxLength": 150 },
+        "role": { "$ref": "#/$defs/requiredText", "maxLength": 100 },
+        "start_year": { "$ref": "#/$defs/year" },
+        "end_year": { "type": ["integer", "null"], "minimum": 1950, "description": "Maksimal tahun ini + 6; >= start_year." },
+        "description": { "$ref": "#/$defs/optionalText", "maxLength": 500 }
+      }
+    },
+    "training": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": { "$ref": "#/$defs/requiredText", "maxLength": 150 },
+        "organizer": { "$ref": "#/$defs/optionalText", "maxLength": 150 },
+        "year": { "$ref": "#/$defs/year" },
+        "certificate_number": { "$ref": "#/$defs/optionalText", "maxLength": 100 }
+      }
+    },
+    "skill": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "level"],
+      "properties": {
+        "name": { "$ref": "#/$defs/requiredText", "maxLength": 60 },
+        "level": { "$ref": "#/$defs/level3" }
+      }
+    },
+    "language": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "level"],
+      "properties": {
+        "name": { "$ref": "#/$defs/requiredText", "maxLength": 50 },
+        "level": {
+          "type": "string",
+          "enum": ["dasar", "menengah", "mahir", "penutur_asli"]
+        }
+      }
+    },
+    "achievement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title"],
+      "properties": {
+        "title": { "$ref": "#/$defs/requiredText", "maxLength": 150 },
+        "year": { "$ref": "#/$defs/year" },
+        "description": { "$ref": "#/$defs/optionalText", "maxLength": 500 }
+      }
+    },
+    "reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "relationship", "phone"],
+      "properties": {
+        "name": { "$ref": "#/$defs/requiredText", "maxLength": 150 },
+        "relationship": { "$ref": "#/$defs/requiredText", "maxLength": 100 },
+        "organization": { "$ref": "#/$defs/optionalText", "maxLength": 150 },
+        "phone": { "$ref": "#/$defs/phone" }
+      }
+    }
+  }
+}

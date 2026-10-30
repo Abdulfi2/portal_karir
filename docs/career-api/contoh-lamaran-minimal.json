@@ -1,0 +1,26 @@
+{
+  "job_slug": "staf-keuangan-karawang",
+  "full_name": "Rizki Ramadhan",
+  "email": "rizki.ramadhan@example.com",
+  "phone": "085712345678",
+  "gender": "M",
+  "birth_date": "2003-08-17",
+  "address": "Perum Griya Asri Blok C No. 5, Telukjambe Timur, Kab. Karawang",
+  "willing_other_position": false,
+  "consent": true,
+  "photo": {
+    "filename": "foto.png",
+    "content_base64": "iVBORw0KGgoAAAANSUhEUgAAAAMAAAAECAAAAABuRtrbAAAAD0lEQVR4nGM4ceIEAxIGAEsQCWHbl2nrAAAAAElFTkSuQmCC"
+  },
+  "cv": {
+    "birth_place": "Bekasi",
+    "domicile_city": "Karawang",
+    "summary": "Lulusan baru D3 Akuntansi yang teliti dan siap belajar di lingkungan lembaga zakat.",
+    "education": [
+      { "level": "D3", "institution": "Politeknik Negeri Jakarta" }
+    ],
+    "skills": [
+      { "name": "Microsoft Excel", "level": "menengah" }
+    ]
+  }
+}

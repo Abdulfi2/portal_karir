@@ -51,6 +51,58 @@ Agen dalam satu fase bekerja paralel di file yang tidak saling tumpang tindih. F
 
 Dashboard internal (MPP, seleksi, evaluasi, BSD/Direktur) tetap di HRIS. Tidak ada akun/login pelamar.
 
+## Fase 4: Kontrak resmi API karir (CV terstruktur)
+
+Sumber kebenaran: `docs/career-api/` (README, `career-api.ts`, JSON Schema, contoh). Bagian 10 README memetakan semua tebakan lama ke kontrak resmi; bagian 11 adalah daftar uji terima.
+
+### Antarmuka bersama (wajib dipatuhi semua agen Fase 4)
+
+**`lib/career/career-api.ts`**: salinan verbatim `docs/career-api/career-api.ts`. Semua tipe & label (JobSummary, JobDetail, ApplicationRequest, CvData, ApplicationCreatedResponse, ApplicationStatusResponse, ApplicationStatusCode, LIMITS, *_LABELS, PHONE_PATTERN) diimpor dari sini. `lib/career/types.ts` lama dihapus.
+
+**`lib/career/client.ts`** (server-only) mengekspor:
+- `getJobs(): Promise<JobSummary[]>`: semua lowongan (ikuti paginasi, `per_page=50`), `"use cache"`.
+- `getJob(slug: string): Promise<JobDetail | null>`: `null` untuk 404 / slug tidak valid, `"use cache"`.
+- `submitApplication(req: ApplicationRequest): Promise<ApplicationCreatedResponse>`: tanpa retry.
+- `getApplicationStatus(code: string, email: string): Promise<ApplicationStatusResponse | null>`: `null` untuk 404.
+- `isValidSlug(slug: string): boolean`
+- `class CareerApiError { status: number; fieldErrors: Record<string, string[]> | null; retryAfter: number | null }`. `fieldErrors` memakai key titik apa adanya dari HRIS (`cv.education.0.level`). Status `0` = koneksi putus/timeout setelah request mungkin terkirim (hasil POST tidak pasti).
+
+**`app/lowongan/[slug]/lamar/validation.ts`** (tanpa `server-only`, dipakai klien & server) mengekspor:
+- `type ApplicationPayload = Omit<ApplicationRequest, "photo" | "cover_letter" | "consent"> & { consent: boolean }`
+- `type FieldErrors = Record<string, string[]>` (key titik seperti HRIS)
+- `validateApplication(p: ApplicationPayload, today: string /* YYYY-MM-DD WIB */): FieldErrors`: cermin aturan README bagian 5 & `LIMITS`
+- `stepForErrorKey(key: string): number`: persis README 7.1
+- `STEPS`: daftar 7 langkah (README bagian 8) dengan judul
+
+**Server Action** `submitApplicationAction(prev: ApplyState, formData: FormData): Promise<ApplyState>` di `actions.ts`. FormData berisi:
+- `payload`: JSON string `ApplicationPayload`
+- `photo`: File (JPG/PNG, sudah dikompres klien, ≤ `LIMITS.photoMaxBytes`)
+- `cover_letter`: File PDF opsional (boleh tidak ada / ukuran 0)
+
+**`ApplyState`** (di `shared.ts`):
+```ts
+type ApplyState =
+  | { status: "idle" }
+  | { status: "error"; fieldErrors: FieldErrors; formError: string | null }
+  | { status: "success"; referenceCode: string; statusLabel: string };
+```
+`formError` dipakai untuk: lowongan ditutup (422 `job_slug`), 429, 5xx/gangguan, dan hasil tidak pasti (status 0). Email: pesan netral.
+
+**Keputusan PM**
+- Isian form hanya di state React. Tidak memakai `sessionStorage`. Beri peringatan `beforeunload` bila ada isian.
+- Pas foto dikompres di browser (canvas → JPEG ≤ 1 MB). Format yang tidak bisa dibaca browser (HEIC dll.) diberi pesan jelas.
+- Tautan kebijakan privasi: konstanta `PRIVACY_POLICY_URL` di `shared.ts`. URL resmi menunggu konfirmasi; sementara `null` = teks tanpa tautan.
+
+### Pembagian tugas Fase 4
+
+| Agen | Kepemilikan file |
+|---|---|
+| api-agent | `lib/career/**`, `.env.example` |
+| jobs-agent | `app/page.tsx`, `app/lowongan/page.tsx`, `app/lowongan/[slug]/page.tsx` (+ loading/not-found/error), `components/jobs/**` |
+| status-agent | `app/status/**` |
+| apply-server-agent | `app/lowongan/[slug]/lamar/{actions.ts,shared.ts,validation.ts}` |
+| apply-ui-agent | `app/lowongan/[slug]/lamar/{page.tsx,apply-form.tsx}` + komponen baru di `app/lowongan/[slug]/lamar/_components/**` |
+
 ## Status (30 Okt 2026)
 
 Fase 1–3 selesai di branch `feat/portal-karir`. Lint, type check, dan build lolos. Tes E2E di browser (mode mock, 1280 px & 390 px) lolos. Review keamanan tidak menemukan masalah kritis, dan semua temuan medium/low di bawah ini sudah diperbaiki kecuali yang tercantum.
