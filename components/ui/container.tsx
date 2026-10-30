@@ -1,6 +1,7 @@
 import type { ComponentProps } from "react";
-import { cn } from "./cn";
+import { cn } from "@/lib/utils";
 
+/** Pembungkus lebar konten halaman (bukan komponen shadcn, milik proyek). */
 export function Container({ className, ...props }: ComponentProps<"div">) {
   return (
     <div

@@ -1,16 +1,18 @@
 import Image from "next/image";
+import { Separator } from "./ui/separator";
 import { Container } from "./ui/container";
 
 /** Footer brand: gambar footer resmi Zakat Sukses, lebar penuh konten (zs-brand-guard). */
 export function SiteFooter() {
   return (
-    <footer className="mt-16 border-t border-zs-gray bg-white">
+    <footer className="mt-16 bg-background">
+      <Separator />
       <Container className="py-6">
         <p className="mb-4 text-sm">
           Portal Karir LAZ Zakat Sukses &middot;{" "}
           <a
             href="https://zakatsukses.org"
-            className="font-semibold text-zs-green-dark underline underline-offset-4 hover:text-zs-text"
+            className="font-semibold text-primary underline underline-offset-4 hover:text-foreground"
           >
             zakatsukses.org
           </a>

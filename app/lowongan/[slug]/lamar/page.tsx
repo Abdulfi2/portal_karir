@@ -3,9 +3,17 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { ArrowLeftIcon, InfoIcon } from "lucide-react";
 
-import { Alert, Button, Card, Container } from "@/components/ui";
+import { EmploymentBadge } from "@/components/jobs/employment-badge";
+import { JobMeta } from "@/components/jobs/job-meta";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { buttonVariants } from "@/components/ui/button";
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Container } from "@/components/ui/container";
+import { Skeleton } from "@/components/ui/skeleton";
 import { getJob } from "@/lib/career/client";
+import { cn } from "@/lib/utils";
 
 import { ApplyForm } from "./apply-form";
 import { isJobClosed } from "./shared";
@@ -38,33 +46,49 @@ async function ApplyContent({ slug }: { slug: string }) {
     <>
       <Link
         href={`/lowongan/${job.slug}`}
-        className="inline-flex min-h-11 items-center text-sm font-semibold text-zs-green-dark underline-offset-4 hover:underline"
+        className="-ml-1 inline-flex min-h-11 items-center gap-1.5 px-1 text-sm font-semibold text-zs-green-dark underline-offset-4 hover:underline"
       >
-        <span aria-hidden="true">&larr;&nbsp;</span>Kembali ke detail lowongan
+        <ArrowLeftIcon aria-hidden="true" className="size-4" />
+        Kembali ke detail lowongan
       </Link>
-      <p className="mt-4 text-sm font-semibold uppercase tracking-wide">Formulir lamaran</p>
-      <h1 className="mt-1 text-3xl sm:text-4xl">{job.title}</h1>
-      <p className="mt-2">
-        {job.department} &middot; {job.location}
-      </p>
+      <h1 className="mt-4 text-3xl sm:text-4xl">Formulir lamaran</h1>
+      <p className="mt-2 text-muted-foreground">Lengkapi data di bawah ini untuk melamar posisi berikut.</p>
 
-      <div className="mt-8">
-        {closed ? (
-          <Card>
-            <Alert variant="info" title="Lowongan sudah ditutup">
-              Pendaftaran untuk posisi ini berakhir pada {formatDate(job.closesAt!)}. Lamaran baru tidak dapat
-              diterima.
-            </Alert>
-            <Button href="/lowongan" className="mt-6">
-              Lihat Lowongan Lain
-            </Button>
-          </Card>
-        ) : (
-          <Card>
+      <Card className="mt-6 bg-zs-gray-soft shadow-none ring-zs-gray">
+        <CardHeader>
+          <CardTitle>
+            <h2 className="text-xl">{job.title}</h2>
+          </CardTitle>
+          <CardAction>
+            <EmploymentBadge type={job.employmentType} />
+          </CardAction>
+        </CardHeader>
+        <CardContent>
+          <JobMeta department={job.department} location={job.location} closesAt={job.closesAt} />
+        </CardContent>
+      </Card>
+
+      <Card className="mt-6 sm:[--card-spacing:--spacing(8)]">
+        <CardContent>
+          {closed ? (
+            <div className="flex flex-col gap-6">
+              <Alert role="status" className="bg-muted">
+                <InfoIcon aria-hidden="true" />
+                <AlertTitle className="font-semibold">Lowongan sudah ditutup</AlertTitle>
+                <AlertDescription className="text-foreground">
+                  Pendaftaran untuk posisi ini berakhir pada {formatDate(job.closesAt!)}. Lamaran baru tidak dapat
+                  diterima.
+                </AlertDescription>
+              </Alert>
+              <Link href="/lowongan" className={cn(buttonVariants({ size: "lg" }), "h-11 self-start px-5")}>
+                Lihat Lowongan Lain
+              </Link>
+            </div>
+          ) : (
             <ApplyForm jobSlug={job.slug} jobTitle={job.title} />
-          </Card>
-        )}
-      </div>
+          )}
+        </CardContent>
+      </Card>
     </>
   );
 }
@@ -77,12 +101,13 @@ function formatDate(isoDate: string): string {
 
 function ApplySkeleton() {
   return (
-    <div aria-busy="true" aria-live="polite" className="animate-pulse motion-reduce:animate-none">
+    <div aria-busy="true" aria-live="polite">
       <span className="sr-only">Memuat formulir lamaran...</span>
-      <div className="h-4 w-40 rounded bg-zs-gray" />
-      <div className="mt-6 h-9 w-3/4 rounded bg-zs-gray" />
-      <div className="mt-3 h-4 w-1/2 rounded bg-zs-gray" />
-      <div className="mt-8 h-96 rounded-lg bg-zs-gray-soft" />
+      <Skeleton className="h-4 w-40 bg-zs-gray" />
+      <Skeleton className="mt-6 h-9 w-2/3 bg-zs-gray" />
+      <Skeleton className="mt-3 h-4 w-1/2 bg-zs-gray" />
+      <Skeleton className="mt-6 h-32 bg-zs-gray-soft" />
+      <Skeleton className="mt-6 h-96 bg-zs-gray-soft" />
     </div>
   );
 }

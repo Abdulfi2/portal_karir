@@ -1,20 +1,19 @@
-import type { ComponentProps } from "react";
-import { cn } from "./cn";
+"use client"
 
-type LabelProps = ComponentProps<"label"> & { required?: boolean };
+import * as React from "react"
+import { cn } from "cn"
 
-export function Label({ className, required, children, ...props }: LabelProps) {
+function Label({ className, ...props }: React.ComponentProps<"label">) {
   return (
     <label
-      className={cn("mb-1.5 block text-sm font-semibold text-zs-text", className)}
-      {...props}
-    >
-      {children}
-      {required && (
-        <span className="ml-0.5 text-zs-orange-dark" aria-hidden="true">
-          *
-        </span>
+      data-slot="label"
+      className={cn(
+        "flex items-center gap-2 text-sm leading-none font-medium select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50",
+        className
       )}
-    </label>
-  );
+      {...props}
+    />
+  )
 }
+
+export { Label }

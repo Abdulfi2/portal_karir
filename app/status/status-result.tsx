@@ -1,9 +1,28 @@
-import { Badge, Card, cn } from "@/components/ui";
+import type { ReactNode } from "react";
+import {
+  CalendarIcon,
+  CheckIcon,
+  CircleCheckIcon,
+  HashIcon,
+  HeartHandshakeIcon,
+  RefreshCwIcon,
+} from "lucide-react";
+
+import { Badge } from "@/components/ui/badge";
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import {
   APPLICATION_STAGES,
   STAGE_LABELS,
   type ApplicationStatus,
 } from "@/lib/career/types";
+import { cn } from "@/lib/utils";
 
 // Zona waktu tetap agar render server (tanpa JS) dan klien sama.
 const dateFormat = new Intl.DateTimeFormat("id-ID", {
@@ -34,6 +53,7 @@ export function StatusResult({ status }: { status: ApplicationStatus }) {
   const accepted = status.stage === "diterima";
   // Tahap yang tidak dikenal (belum ada di STAGE_LABELS): label netral dan stepper disembunyikan.
   const known = Object.hasOwn(STAGE_LABELS, status.stage);
+  const inProgress = !rejected && !accepted;
 
   function stepState(index: number): StepState {
     if (index < currentIndex) return "done";
@@ -44,100 +64,153 @@ export function StatusResult({ status }: { status: ApplicationStatus }) {
 
   return (
     <Card>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="text-sm">Posisi yang dilamar</p>
-          <h2 className="mt-0.5 text-xl sm:text-2xl">{status.jobTitle}</h2>
-        </div>
-        <Badge tone={rejected ? "gray" : accepted ? "green" : "orange"}>
-          {known ? STAGE_LABELS[status.stage] : "Sedang diproses"}
-        </Badge>
-      </div>
+      <CardHeader className="border-b">
+        <CardDescription>Posisi yang dilamar</CardDescription>
+        <CardTitle>
+          <h2 className="text-xl sm:text-2xl">{status.jobTitle}</h2>
+        </CardTitle>
+        <CardAction>
+          <Badge
+            variant={rejected ? "secondary" : accepted ? "default" : "outline"}
+            className={cn(
+              "h-6 px-2.5 text-sm",
+              inProgress && "border-zs-orange text-zs-orange-dark",
+            )}
+          >
+            {accepted && <CheckIcon aria-hidden="true" />}
+            {known ? STAGE_LABELS[status.stage] : "Sedang diproses"}
+          </Badge>
+        </CardAction>
+      </CardHeader>
 
-      <dl className="mt-5 grid gap-4 border-t border-zs-gray pt-5 sm:grid-cols-3">
-        <div>
-          <dt className="text-sm">Kode lamaran</dt>
-          <dd className="mt-0.5 font-semibold tracking-wide">{status.kode}</dd>
-        </div>
-        <div>
-          <dt className="text-sm">Tanggal melamar</dt>
-          <dd className="mt-0.5 font-semibold">
+      <CardContent className="grid gap-6">
+        <dl className="grid gap-4 rounded-xl bg-muted p-4 sm:grid-cols-3">
+          <MetaItem icon={HashIcon} label="Kode lamaran">
+            <span className="font-mono tracking-wide">{status.kode}</span>
+          </MetaItem>
+          <MetaItem icon={CalendarIcon} label="Tanggal melamar">
             <time dateTime={status.submittedAt}>
               {formatDate(status.submittedAt)}
             </time>
-          </dd>
-        </div>
-        <div>
-          <dt className="text-sm">Terakhir diperbarui</dt>
-          <dd className="mt-0.5 font-semibold">
+          </MetaItem>
+          <MetaItem icon={RefreshCwIcon} label="Terakhir diperbarui">
             <time dateTime={status.updatedAt}>
               {formatDate(status.updatedAt)}
             </time>
-          </dd>
-        </div>
-      </dl>
+          </MetaItem>
+        </dl>
 
-      {known && stages.length > 0 && (
-        <>
-          <h3 className="mt-6 text-lg">Tahapan seleksi</h3>
-          <ol className="mt-4">
-            {stages.map((stage, index) => {
-              const state = stepState(index);
-              const isLast = index === stages.length - 1;
-              return (
-                <li
-                  key={stage}
-                  aria-current={index === currentIndex ? "step" : undefined}
-                  className="relative flex gap-4 pb-6 last:pb-0"
-                >
-                  {!isLast && (
-                    <span
-                      aria-hidden="true"
-                      className={cn(
-                        "absolute top-8 left-[0.9375rem] h-[calc(100%-2rem)] w-0.5",
-                        state === "done" ? "bg-zs-green" : "bg-zs-gray",
-                      )}
-                    />
-                  )}
-                  <StepMarker state={state} number={index + 1} />
-                  <div className="pt-1">
-                    <p
-                      className={cn(
-                        "font-semibold",
-                        state === "upcoming" && "font-normal text-zs-text/80",
-                        state === "current" && "text-zs-green-dark",
-                      )}
-                    >
-                      {STAGE_LABELS[stage]}
-                    </p>
-                    <p className="text-sm">{STEP_TEXT[state]}</p>
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
-        </>
-      )}
+        {known && stages.length > 0 && (
+          <section aria-labelledby="tahapan-heading">
+            <h3 id="tahapan-heading" className="text-lg">
+              Tahapan seleksi
+            </h3>
+            <ol className="mt-4">
+              {stages.map((stage, index) => {
+                const state = stepState(index);
+                const isLast = index === stages.length - 1;
+                return (
+                  <li
+                    key={stage}
+                    aria-current={index === currentIndex ? "step" : undefined}
+                    className="relative flex gap-4 pb-6 last:pb-0"
+                  >
+                    {!isLast && (
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          "absolute top-9 bottom-1 left-4 w-0.5 -translate-x-1/2 rounded-full",
+                          index < currentIndex ? "bg-primary" : "bg-border",
+                        )}
+                      />
+                    )}
+                    <StepMarker state={state} number={index + 1} />
+                    <div className="pt-0.5">
+                      <p
+                        className={cn(
+                          "text-base leading-6 font-medium text-foreground",
+                          state === "current" && "font-semibold text-primary",
+                          state === "upcoming" &&
+                            "font-normal text-muted-foreground",
+                        )}
+                      >
+                        {STAGE_LABELS[stage]}
+                      </p>
+                      <p
+                        className={cn(
+                          "text-sm text-muted-foreground",
+                          state === "current" && "font-medium text-primary",
+                        )}
+                      >
+                        {STEP_TEXT[state]}
+                      </p>
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
+        )}
 
-      {rejected && (
-        <div className="mt-6 rounded-md bg-zs-gray-soft p-4">
-          <p className="font-heading font-bold">Terima kasih atas minat Anda</p>
-          <p className="mt-1">
-            Setelah melalui pertimbangan yang cermat, lamaran Anda untuk posisi
-            ini belum dapat kami lanjutkan ke tahap berikutnya. Kami sangat
-            menghargai waktu dan usaha yang telah Anda berikan, dan kami
-            mengundang Anda untuk melamar kembali pada lowongan lain yang
-            sesuai.
-          </p>
-        </div>
-      )}
+        {rejected && (
+          <div className="flex gap-3 rounded-xl bg-muted p-4">
+            <HeartHandshakeIcon
+              aria-hidden="true"
+              className="mt-0.5 size-5 shrink-0 text-primary"
+            />
+            <div>
+              <p className="font-heading font-bold">
+                Terima kasih atas minat Anda
+              </p>
+              <p className="mt-1 leading-relaxed">
+                Setelah melalui pertimbangan yang cermat, lamaran Anda untuk
+                posisi ini belum dapat kami lanjutkan ke tahap berikutnya. Kami
+                sangat menghargai waktu dan usaha yang telah Anda berikan, dan
+                kami mengundang Anda untuk melamar kembali pada lowongan lain
+                yang sesuai.
+              </p>
+            </div>
+          </div>
+        )}
 
-      {accepted && (
-        <p className="mt-6 rounded-md bg-zs-green/10 p-4">
-          Selamat! Tim kami akan menghubungi Anda untuk langkah selanjutnya.
-        </p>
-      )}
+        {accepted && (
+          <div className="flex gap-3 rounded-xl border border-zs-green bg-zs-green/10 p-4">
+            <CircleCheckIcon
+              aria-hidden="true"
+              className="mt-0.5 size-5 shrink-0 text-zs-green-dark"
+            />
+            <p className="leading-relaxed">
+              Selamat! Tim kami akan menghubungi Anda untuk langkah selanjutnya.
+            </p>
+          </div>
+        )}
+      </CardContent>
     </Card>
+  );
+}
+
+function MetaItem({
+  icon: Icon,
+  label,
+  children,
+}: {
+  icon: typeof HashIcon;
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex gap-2.5">
+      <Icon
+        aria-hidden="true"
+        className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+      />
+      <div className="min-w-0">
+        <dt className="text-xs text-muted-foreground">{label}</dt>
+        <dd className="mt-0.5 font-semibold break-words text-foreground">
+          {children}
+        </dd>
+      </div>
+    </div>
   );
 }
 
@@ -154,21 +227,17 @@ function StepMarker({ state, number }: { state: StepState; number: number }) {
       aria-hidden="true"
       className={cn(
         "relative z-10 flex size-8 shrink-0 items-center justify-center rounded-full border-2 text-sm font-semibold",
-        state === "done" && "border-zs-green bg-zs-green text-white",
+        state === "done" && "border-primary bg-primary text-primary-foreground",
         state === "current" &&
-          "border-zs-green-dark bg-white text-zs-green-dark ring-4 ring-zs-green/20",
-        state === "ended" && "border-zs-text/60 bg-zs-gray-soft text-zs-text",
-        state === "upcoming" && "border-zs-gray bg-white text-zs-text/80",
+          "border-primary bg-background text-primary ring-4 ring-primary/15",
+        state === "ended" &&
+          "border-muted-foreground/60 bg-muted text-muted-foreground",
+        state === "upcoming" &&
+          "border-muted-foreground/40 bg-background text-muted-foreground",
       )}
     >
       {state === "done" ? (
-        <svg viewBox="0 0 20 20" fill="currentColor" className="size-4">
-          <path
-            fillRule="evenodd"
-            d="M16.7 5.3a1 1 0 0 1 0 1.4l-8 8a1 1 0 0 1-1.4 0l-4-4a1 1 0 1 1 1.4-1.4L8 12.6l7.3-7.3a1 1 0 0 1 1.4 0Z"
-            clipRule="evenodd"
-          />
-        </svg>
+        <CheckIcon className="size-4" strokeWidth={3} />
       ) : (
         number
       )}

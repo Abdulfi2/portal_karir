@@ -1,21 +1,18 @@
 import Image from "next/image";
 import Link from "next/link";
+import { Suspense } from "react";
+import { SiteNav, SiteNavFallback } from "./site-nav";
 import { Container } from "./ui/container";
-
-const navItems = [
-  { href: "/lowongan", label: "Lowongan" },
-  { href: "/status", label: "Cek Status Lamaran" },
-];
 
 /**
  * Header situs. Sesuai zs-brand-guard untuk materi publik:
  * logo Sahabat Berbagi kiri atas, logo Zakat Sukses kanan atas.
- * Navigasi hanya 2 tautan, jadi di mobile cukup turun ke baris kedua (tanpa toggle/JS).
+ * Navigasi (client component kecil) di antara keduanya; di mobile jadi tombol menu (Sheet).
  */
 export function SiteHeader() {
   return (
-    <header className="border-b border-zs-gray bg-white">
-      <Container className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 py-3">
+    <header className="border-b border-border bg-background">
+      <Container className="flex items-center gap-x-4 py-3 sm:gap-x-6">
         <Image
           src="/brand/logo_sahabat_berbagi.png"
           alt="Sahabat Berbagi"
@@ -25,23 +22,9 @@ export function SiteHeader() {
           priority
         />
 
-        <nav
-          aria-label="Navigasi utama"
-          className="order-last w-full sm:order-none sm:ml-auto sm:w-auto"
-        >
-          <ul className="flex flex-wrap gap-x-2 sm:gap-x-4">
-            {navItems.map((item) => (
-              <li key={item.href}>
-                <Link
-                  href={item.href}
-                  className="inline-flex min-h-11 items-center rounded-md px-2 font-heading font-semibold text-zs-text transition-colors duration-200 hover:text-zs-green-dark hover:underline hover:decoration-zs-orange hover:decoration-2 hover:underline-offset-8"
-                >
-                  {item.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
+        <Suspense fallback={<SiteNavFallback className="ml-auto" />}>
+          <SiteNav className="ml-auto" />
+        </Suspense>
 
         <Link href="/" className="rounded-md" aria-label="Karir Zakat Sukses, ke beranda">
           <Image

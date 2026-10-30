@@ -1,8 +1,17 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/*
+ * Brand hanya punya tema terang. Varian `dark:` sengaja diikat ke kelas `.dark`
+ * yang tidak pernah dipasang, jadi kelas `dark:*` di komponen shadcn tidak aktif.
+ * Jangan hapus baris ini: tanpa itu Tailwind memakai prefers-color-scheme
+ * dan komponen ikut gelap di perangkat yang memakai mode gelap.
+ */
+@custom-variant dark (&:is(.dark *));
 
 /*
  * Token brand Zakat Sukses (skill zs-brand-guard).
- * Brand hanya punya tema terang, jadi tidak ada varian dark mode.
  *
  * Lima warna resmi: zs-green, zs-orange, zs-text, zs-gray, putih.
  * zs-green-dark & zs-orange-dark adalah shade gelap dari warna resmi,
@@ -19,23 +28,113 @@
   --color-zs-gray: #e6e6e6;
   --color-zs-gray-soft: #f5f5f5;
   --color-white: #ffffff;
+}
 
+/*
+ * Variabel tema shadcn dipetakan ke brand ZS. Kontras terhadap putih:
+ * primary #5a741d 5.3:1, foreground #3f3a3a 11.2:1,
+ * muted-foreground #6f6b6b 5.3:1 (4.8:1 di atas muted), destructive #b91c1c 6.5:1.
+ */
+:root {
+  --background: #ffffff;
+  --foreground: #3f3a3a;
+  --card: #ffffff;
+  --card-foreground: #3f3a3a;
+  --popover: #ffffff;
+  --popover-foreground: #3f3a3a;
+  --primary: #5a741d;
+  --primary-foreground: #ffffff;
+  --secondary: #e6e6e6;
+  --secondary-foreground: #3f3a3a;
+  --muted: #f5f5f5;
+  --muted-foreground: #6f6b6b;
+  --accent: #f5f5f5;
+  --accent-foreground: #3f3a3a;
+  /* Merah (bukan warna brand) khusus error, supaya tidak tertukar dengan oranye aksen. */
+  --destructive: #b91c1c;
+  --border: #e6e6e6;
+  --input: #e6e6e6;
+  --ring: #ef6905;
+  --chart-1: #769826;
+  --chart-2: #ef6905;
+  --chart-3: #5a741d;
+  --chart-4: #b54e00;
+  --chart-5: #3f3a3a;
+  --radius: 0.5rem;
+  --sidebar: #f5f5f5;
+  --sidebar-foreground: #3f3a3a;
+  --sidebar-primary: #5a741d;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e6e6e6;
+  --sidebar-accent-foreground: #3f3a3a;
+  --sidebar-border: #e6e6e6;
+  --sidebar-ring: #ef6905;
+}
+
+@theme inline {
+  /* Variabel next/font dipasang di <html> oleh app/layout.tsx. */
+  --font-sans: var(--font-poppins), Arial, Helvetica, sans-serif;
   --font-heading: var(--font-montserrat), var(--font-poppins), Arial, Helvetica,
     sans-serif;
-  --font-sans: var(--font-poppins), var(--font-montserrat), Arial, Helvetica,
-    sans-serif;
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
 }
 
 @layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
   html {
     color-scheme: light;
+    @apply font-sans;
   }
 
   body {
-    background-color: var(--color-white);
-    color: var(--color-zs-text);
-    font-family: var(--font-sans);
     line-height: 1.5;
+    @apply bg-background text-foreground;
+  }
+
+  /* Tailwind v4 tidak lagi memberi cursor pointer ke tombol. */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
   }
 
   h1,
@@ -54,18 +153,47 @@
     color: var(--color-zs-green);
   }
 
-  :focus-visible {
-    outline: 3px solid var(--color-zs-orange);
-    outline-offset: 2px;
-  }
-
   @media (prefers-reduced-motion: reduce) {
     *,
     ::before,
     ::after {
       transition-duration: 0.01ms !important;
       animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
       scroll-behavior: auto !important;
     }
   }
+}
+
+/*
+ * Aturan di bawah ini sengaja TIDAK di dalam @layer, supaya menang atas utilitas
+ * di komponen shadcn (components/ui/* tidak diedit, lihat docs/UI-GUIDE.md).
+ */
+
+/*
+ * Fokus keyboard oranye tebal. Ring bawaan shadcn (ring-ring/30) terlalu samar.
+ * Elemen tabindex=-1 (mis. <main> target skip link, popup dialog) tidak diberi garis.
+ */
+:focus-visible:not([tabindex="-1"]) {
+  outline: 3px solid var(--color-zs-orange);
+  outline-offset: 2px;
+}
+
+/*
+ * Field form base-rhea hanya berupa isian abu tipis tanpa garis (kontras ~1.1:1).
+ * Beri garis #8c8989 (3.5:1, WCAG 1.4.11) dan tinggi minimal 44px (target sentuh).
+ * Garis error/fokus bawaan komponen tetap dipakai.
+ */
+:is(
+    [data-slot="input"],
+    [data-slot="textarea"],
+    [data-slot="native-select"],
+    [data-slot="select-trigger"],
+    [data-slot="checkbox"]:not([data-checked])
+  ):not(:focus-visible, [aria-invalid="true"]) {
+  border-color: color-mix(in srgb, var(--color-zs-text) 60%, white);
+}
+
+:is([data-slot="input"], [data-slot="native-select"], [data-slot="select-trigger"]) {
+  min-height: 2.75rem;
 }

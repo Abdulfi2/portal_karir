@@ -59,6 +59,6 @@ Fase 1–3 selesai di branch `feat/portal-karir`. Lint, type check, dan build lo
 - Konfirmasi ke tim HRIS: base URL (wajib `https://`, tanpa redirect), bentuk respons `{ data }` dan error 422, format timestamp/nonce, nama tahapan, format `closesAt`, batas ukuran berkas, dan bentuk `coverLetter` (sekarang dikirim sebagai `surat-lamaran.txt` base64). Lihat `lib/career/types.ts`.
 - Rate limiting untuk form lamaran dan cek status, sebaiknya di reverse proxy/hosting.
 - Build produksi butuh env API yang valid dan HRIS yang bisa dihubungi, karena `/` dan `/lowongan` di-prerender. Untuk uji lokal pakai `CAREER_API_MOCK=1 CAREER_API_ALLOW_MOCK_IN_PROD=1`.
-- Persetujuan tim brand: dua warna gelap tambahan (kontras AA), logo Sahabat Berbagi di header, dan baris teks di atas footer.
+- Persetujuan tim brand: warna tambahan #5A741D, #B54E00, merah error #b91c1c, abu teks sekunder #6f6b6b (kontras AA), logo Sahabat Berbagi di header, dan baris teks di atas footer.
 - Diterima apa adanya: slug yang tidak ada memberi HTTP 200 (UI not-found + noindex), dan cek "lowongan tutup" bisa telat sampai 1 menit karena cache.
 - `app/favicon.ico` masih bawaan Next.js.

@@ -1,47 +1,75 @@
-import type { ComponentProps, ReactNode } from "react";
-import { cn } from "./cn";
+import * as React from "react"
+import { cva, type VariantProps } from "class-variance-authority"
+import { cn } from "cn"
 
-export type AlertVariant = "info" | "success" | "error";
+const alertVariants = cva(
+  "group/alert relative grid w-full gap-0.5 rounded-2xl border px-4 py-3 text-left text-sm has-data-[slot=alert-action]:relative has-data-[slot=alert-action]:pr-18 has-[>svg]:grid-cols-[auto_1fr] has-[>svg]:gap-x-2.5 *:[svg]:row-span-2 *:[svg]:translate-y-0.5 *:[svg]:text-current *:[svg:not([class*='size-'])]:size-4",
+  {
+    variants: {
+      variant: {
+        default: "bg-card text-card-foreground",
+        destructive:
+          "bg-card text-destructive *:data-[slot=alert-description]:text-destructive/90 *:[svg]:text-current",
+      },
+    },
+    defaultVariants: {
+      variant: "default",
+    },
+  }
+)
 
-const boxes: Record<AlertVariant, string> = {
-  info: "border-zs-text/60 bg-zs-gray-soft",
-  success: "border-zs-green bg-zs-green/10",
-  error: "border-zs-orange bg-zs-orange/10",
-};
-
-const titles: Record<AlertVariant, string> = {
-  info: "text-zs-text",
-  success: "text-zs-green-dark",
-  error: "text-zs-orange-dark",
-};
-
-type AlertProps = Omit<ComponentProps<"div">, "title"> & {
-  variant?: AlertVariant;
-  title?: ReactNode;
-};
-
-/** Pesan status. `error` memakai role="alert", lainnya role="status". */
-export function Alert({
-  variant = "info",
-  title,
+function Alert({
   className,
-  children,
+  variant,
   ...props
-}: AlertProps) {
+}: React.ComponentProps<"div"> & VariantProps<typeof alertVariants>) {
   return (
     <div
-      role={variant === "error" ? "alert" : "status"}
+      data-slot="alert"
+      role="alert"
+      className={cn(alertVariants({ variant }), className)}
+      {...props}
+    />
+  )
+}
+
+function AlertTitle({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="alert-title"
       className={cn(
-        "rounded-md border-l-4 p-4 text-zs-text",
-        boxes[variant],
-        className,
+        "font-medium group-has-[>svg]/alert:col-start-2 [&_a]:underline [&_a]:underline-offset-3 [&_a]:hover:text-foreground",
+        className
       )}
       {...props}
-    >
-      {title && (
-        <p className={cn("font-heading font-bold", titles[variant])}>{title}</p>
-      )}
-      {children && <div className={cn(title ? "mt-1" : "")}>{children}</div>}
-    </div>
-  );
+    />
+  )
 }
+
+function AlertDescription({
+  className,
+  ...props
+}: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="alert-description"
+      className={cn(
+        "text-sm text-balance text-muted-foreground md:text-pretty [&_a]:underline [&_a]:underline-offset-3 [&_a]:hover:text-foreground [&_p:not(:last-child)]:mb-4",
+        className
+      )}
+      {...props}
+    />
+  )
+}
+
+function AlertAction({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="alert-action"
+      className={cn("absolute top-2.5 right-3", className)}
+      {...props}
+    />
+  )
+}
+
+export { Alert, AlertTitle, AlertDescription, AlertAction }

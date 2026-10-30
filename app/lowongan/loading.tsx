@@ -1,17 +1,22 @@
 import { JobListSkeleton } from "@/components/jobs/job-list-skeleton";
-import { Container } from "@/components/ui";
+import { Container } from "@/components/ui/container";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export default function Loading() {
   return (
-    <Container className="py-12 sm:py-16">
+    <Container className="py-12 sm:py-16" aria-busy="true">
       <p role="status" className="sr-only">
         Memuat daftar lowongan...
       </p>
-      <div
-        aria-hidden="true"
-        className="h-10 w-64 max-w-full animate-pulse rounded-md bg-zs-gray-soft motion-reduce:animate-none"
-      />
-      <div className="mt-11">
+      <div aria-hidden="true" className="flex max-w-2xl flex-col gap-3">
+        <Skeleton className="h-10 w-64 max-w-full bg-zs-gray motion-reduce:animate-none" />
+        <Skeleton className="h-6 w-full max-w-lg bg-zs-gray motion-reduce:animate-none" />
+      </div>
+      <div className="mt-8 sm:mt-10">
+        <Skeleton
+          aria-hidden="true"
+          className="mb-4 h-5 w-36 bg-zs-gray motion-reduce:animate-none sm:mb-5"
+        />
         <JobListSkeleton count={6} />
       </div>
     </Container>
