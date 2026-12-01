@@ -231,7 +231,7 @@ export async function submitApplication(req: ApplicationRequest): Promise<Applic
   // Serialisasi SEKALI: string ini yang di-hash untuk tanda tangan dan yang dikirim.
   const body = JSON.stringify(req);
   if (Buffer.byteLength(body, "utf8") > LIMITS.bodyMaxBytes) {
-    throw new CareerApiError(413, "Ukuran lamaran terlalu besar. Perkecil pas foto atau surat lamaran.");
+    throw new CareerApiError(413, "Ukuran lamaran terlalu besar. Perkecil pas foto, surat lamaran, atau lampiran.");
   }
   const res = await request<ApplicationCreatedResponse>("POST", "/api/v1/career/applications", {
     endpoint: "applications",

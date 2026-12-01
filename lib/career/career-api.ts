@@ -85,8 +85,15 @@ export const LIMITS = {
   /** Surat lamaran PDF setelah didekode. Bawaan server 1024 KB (CAREER_API_DOCUMENT_MAX_KB). */
   coverLetterMaxBytes: 1024 * 1024,
   coverLetterMaxBase64Chars: 1_398_104,
-  /** Portal menjaga body JSON lamaran ≤ 3 MB (terbesar dengan batas bawaan ±2,8 MB; README 5.5). */
-  bodyMaxBytes: 3 * 1024 * 1024,
+  /** Lampiran tambahan (sejak 1.1) setelah didekode. Bawaan server 2048 KB (CAREER_API_ATTACHMENT_MAX_KB). */
+  attachmentMaxBytes: 2 * 1024 * 1024,
+  attachmentMaxBase64Chars: 2_796_204,
+  /** Jumlah lampiran maksimal (CAREER_API_ATTACHMENT_MAX_COUNT). */
+  attachmentMaxCount: 5,
+  /** Jumlah semua berkas (foto + surat + lampiran) setelah didekode (CAREER_API_TOTAL_MAX_KB). */
+  filesTotalMaxBytes: 5 * 1024 * 1024,
+  /** Portal menjaga body JSON lamaran ≤ 7 MB (terbesar dengan batas bawaan ±7 MB; README 5.6). */
+  bodyMaxBytes: 7 * 1024 * 1024,
   fullName: 150,
   email: 150,
   phone: 30,
@@ -133,6 +140,24 @@ export interface CoverLetterUpload {
   /** Nama berkas untuk tampilan, mis. "surat-lamaran.pdf" (≤200). */
   filename: string;
   /** Base64 standar TANPA awalan "data:application/pdf;base64,". Isi asli harus PDF, ≤1 MB setelah didekode. */
+  content_base64: string;
+}
+
+/** Jenis lampiran tambahan (sejak 1.1). KTP sengaja tidak ada. */
+export type AttachmentType = "cv" | "sertifikat" | "transkrip" | "lainnya";
+
+export const ATTACHMENT_TYPE_LABELS: Record<AttachmentType, string> = {
+  cv: "CV (berkas)",
+  sertifikat: "Sertifikat",
+  transkrip: "Transkrip nilai",
+  lainnya: "Dokumen lainnya",
+};
+
+export interface AttachmentUpload {
+  type: AttachmentType;
+  /** Nama berkas untuk tampilan HRD, mis. "sertifikat-brevet.pdf" (≤200). */
+  filename: string;
+  /** Base64 standar TANPA awalan "data:...;base64,". Isi asli PDF/JPG/PNG, ≤2 MB setelah didekode. */
   content_base64: string;
 }
 
@@ -237,6 +262,8 @@ export interface ApplicationRequest {
   photo: PhotoUpload;
   /** Surat lamaran, opsional. */
   cover_letter?: CoverLetterUpload | null;
+  /** Lampiran tambahan opsional, maks. 5 (sejak 1.1). */
+  attachments?: AttachmentUpload[] | null;
   cv: CvData;
 }
 
