@@ -8,6 +8,7 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/c
 import { LIMITS, type ReferenceItem } from "@/lib/career/career-api";
 import { cn } from "@/lib/utils";
 
+import { AttachmentsInput, type AttachmentRow } from "./attachments-input";
 import { emptyReference, formatBytes, type StepProps } from "./draft";
 import { errorId, fieldA11y, fieldId, hintId, Optional, TextField } from "./fields";
 import { RepeatableList } from "./repeatable-list";
@@ -20,10 +21,18 @@ export function StepExtra({
   set,
   coverLetter,
   onCoverLetterChange,
+  attachments,
+  filesTotalBytes,
+  onAttachmentsChange,
+  onAttachmentError,
 }: StepProps & {
   coverLetter: File | null;
   /** `error` = pesan validasi klien (ukuran/jenis), null bila berkas valid atau dihapus. */
   onCoverLetterChange: (file: File | null, error: string | null) => void;
+  attachments: AttachmentRow[];
+  filesTotalBytes: number;
+  onAttachmentsChange: (rows: AttachmentRow[]) => void;
+  onAttachmentError: (key: string, message: string | null) => void;
 }) {
   const salary = draft.cv.expected_salary;
 
@@ -55,6 +64,14 @@ export function StepExtra({
         </div>
         <CoverLetterInput file={coverLetter} errors={errors} onChange={onCoverLetterChange} />
       </FieldGroup>
+
+      <AttachmentsInput
+        rows={attachments}
+        errors={errors}
+        totalBytes={filesTotalBytes}
+        onChange={onAttachmentsChange}
+        onRowError={onAttachmentError}
+      />
 
       <RepeatableList<ReferenceItem>
         listKey="cv.references"

@@ -14,7 +14,7 @@ import {
 } from "@/lib/career/career-api";
 
 /** Isian form = body lamaran tanpa berkas; `consent` masih boolean sampai divalidasi. */
-export type ApplicationPayload = Omit<ApplicationRequest, "photo" | "cover_letter" | "consent"> & {
+export type ApplicationPayload = Omit<ApplicationRequest, "photo" | "cover_letter" | "attachments" | "consent"> & {
   consent: boolean;
 };
 
@@ -27,7 +27,7 @@ export const STEPS: ReadonlyArray<{ id: number; title: string }> = [
   { id: 2, title: "Pendidikan" },
   { id: 3, title: "Pengalaman & organisasi" },
   { id: 4, title: "Keahlian, bahasa, pelatihan & prestasi" },
-  { id: 5, title: "Referensi & surat lamaran" },
+  { id: 5, title: "Referensi, surat lamaran & lampiran" },
   { id: 6, title: "Pas foto & persetujuan" },
   { id: 7, title: "Ringkasan" },
 ];
@@ -37,7 +37,7 @@ const STEP_BY_PREFIX: Array<[prefix: string, step: number]> = [
   ["cv.education", 2],
   ["cv.experiences", 3], ["cv.organizations", 3],
   ["cv.skills", 4], ["cv.languages", 4], ["cv.trainings", 4], ["cv.achievements", 4],
-  ["cv.references", 5], ["cover_letter", 5], ["cv.expected_salary", 5], ["cv.available_from", 5],
+  ["cv.references", 5], ["cover_letter", 5], ["attachments", 5], ["cv.expected_salary", 5], ["cv.available_from", 5],
   ["photo", 6], ["consent", 6], ["willing_other_position", 6],
   ["job_slug", 0], // 0 = pesan umum di atas form (lowongan ditutup)
 ];
@@ -117,6 +117,7 @@ export function normalizePayload(input: unknown): ApplicationPayload {
 /** Key error yang menunjuk field yang dikenal kontrak (untuk memetakan 422 dari HRIS). */
 export function isKnownErrorKey(key: string): boolean {
   if ((TOP_KEYS as readonly string[]).includes(key) || key === "photo" || key === "cover_letter") return true;
+  if (/^attachments(?:\.\d+(?:\.type)?)?$/.test(key)) return true;
   const m = /^cv\.([a-z_]+)(?:\.(\d+)(?:\.([a-z_]+))?)?$/.exec(key);
   if (!m) return false;
   const [, field, index, sub] = m;
