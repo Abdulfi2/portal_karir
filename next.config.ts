@@ -5,9 +5,9 @@ const nextConfig: NextConfig = {
   experimental: {
     agentFeedback: true,
     serverActions: {
-      // Form lamaran (multipart): total semua berkas (pas foto + surat lamaran + lampiran) ≤5 MB
-      // (LIMITS.filesTotalMaxBytes di lib/career/career-api.ts) + payload JSON CV (< ±200 KB) + overhead multipart.
-      bodySizeLimit: "6mb",
+      // Form lamaran (multipart): pas foto ≤1 MB + surat lamaran PDF ≤1 MB (LIMITS di lib/career/career-api.ts)
+      // + payload JSON CV (< ±200 KB) + overhead multipart ≈ 2,3 MB terburuk.
+      bodySizeLimit: "3mb",
     },
   },
   cacheComponents: true,

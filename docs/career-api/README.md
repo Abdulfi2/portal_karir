@@ -1,7 +1,5 @@
 # API Karir HRIS v1: kontrak untuk portal karir
 
-**Versi kontrak 1.1 (1 Desember 2026):** menambah lampiran tambahan opsional `attachments` (CV berkas, sertifikat, transkrip nilai, dokumen lain). Perubahannya tambahan saja: body versi 1.0 tetap diterima tanpa diubah. Lihat 1 dan 5.5.
-
 Dokumen ini adalah kontrak resmi antara HRIS LAZ Zakat Sukses dan portal karir (`career.zakatsukses.org`, Next.js). Isinya menggantikan semua tipe berlabel "ASUMSI" di portal (`lib/career/types.ts`, `lib/career/signature.ts`, `app/lowongan/[slug]/lamar/*`).
 
 Berkas di folder ini:
@@ -17,17 +15,8 @@ Berkas di folder ini:
 
 ## 1. Apa yang berubah
 
-**Versi 1.1 (1 Desember 2026)**
-
-- Pelamar boleh melampirkan **dokumen pendukung** lewat field opsional `attachments`: maksimal 5 berkas, masing-masing PDF/JPG/PNG ≤ 2 MB, dengan jenis `cv`, `sertifikat`, `transkrip`, atau `lainnya` (5.5).
-- CV terstruktur di objek `cv` tetap wajib. Berkas CV hanya pelengkap, bukan pengganti.
-- KTP tetap **tidak** diminta lewat portal (data pribadi sensitif). HRD memintanya saat wawancara atau penawaran.
-- Batas total body naik: semua berkas satu lamaran ≤ 5 MB setelah didekode, jadi body JSON ±7 MB (5.6). Sesuaikan batas ukuran di portal.
-
-**Versi 1.0**
-
-- CV diisi lewat form di portal dan dikirim sebagai data terstruktur dalam objek `cv`. HRIS akan menyusunnya ke template CV lembaga (template menyusul).
-- Unggahan utama: **pas foto yang wajib** (`photo`, JPG/PNG) dan **surat lamaran yang opsional** (`cover_letter`, PDF). Sejak 1.1 ditambah lampiran opsional (`attachments`).
+- Pelamar **tidak lagi mengunggah CV, KTP, atau sertifikat**. CV diisi lewat form di portal dan dikirim sebagai data terstruktur dalam objek `cv`. HRIS akan menyusunnya ke template CV lembaga (template menyusul).
+- Hanya ada dua unggahan: **pas foto yang wajib** (`photo`, JPG/PNG) dan **surat lamaran yang opsional** (`cover_letter`, PDF).
 - Pelatihan dan sertifikat diisi sebagai daftar data (`cv.trainings`). KTP diminta HRD saat wawancara atau penawaran, di luar portal.
 - Field `documents` dihapus. Endpoint tetap `POST /api/v1/career/applications` (v1). Tidak ada masa transisi karena belum ada lamaran produksi lewat portal.
 - Endpoint lowongan dan status tidak berubah. Yang berubah hanya body lamaran.
@@ -319,7 +308,6 @@ Aturan umum:
 | `consent` | ya | boolean | Harus `true` (persetujuan pemrosesan data pribadi, UU 27/2022) | `true` |
 | `photo` | ya | objek | Pas foto JPG/PNG. Lihat 5.3 | |
 | `cover_letter` | tidak | objek | Surat lamaran PDF. Lihat 5.4 | |
-| `attachments` | tidak | array | Lampiran tambahan, maks. 5. Lihat 5.5 | |
 | `cv` | ya | objek | Lihat 5.2 | |
 
 ### 5.2 Objek `cv`
@@ -467,52 +455,25 @@ Bila browser tidak bisa membuka berkasnya (mis. HEIC di Chrome desktop), `create
 - Ukuran maksimal 1 MB (1024 KB) setelah didekode, atau sekitar 1.398.104 karakter base64. Angka ini bisa diubah admin HRIS lewat `CAREER_API_DOCUMENT_MAX_KB`. Bila lebih, pesannya "Ukuran berkas maksimal {n} KB.".
 - HRD mengunduh surat lamaran sebagai berkas dari HRIS. Isinya tidak dibaca menjadi teks.
 
-### 5.5 Lampiran tambahan (`attachments`, opsional, sejak 1.1)
+### 5.5 Batas total body
 
-Dokumen pendukung yang diminta unit kerja tertentu, mis. sertifikat keahlian, transkrip nilai, atau CV dalam bentuk berkas.
-
-```json
-"attachments": [
-  { "type": "transkrip", "filename": "transkrip-s1.pdf", "content_base64": "JVBERi0xLjQK..." },
-  { "type": "sertifikat", "filename": "sertifikat-brevet.jpg", "content_base64": "/9j/4AAQ..." }
-]
-```
-
-| Field | Wajib | Aturan |
-|---|---|---|
-| `attachments` | tidak | Array, maksimal 5 item (`CAREER_API_ATTACHMENT_MAX_COUNT`). Tidak dikirim, `null`, atau `[]` bila tidak ada lampiran |
-| `attachments[].type` | ya | Salah satu dari `cv`, `sertifikat`, `transkrip`, `lainnya` (6) |
-| `attachments[].filename` | ya | Nama berkas, ≤200. Ditampilkan ke HRD, jadi sebaiknya deskriptif, mis. `sertifikat-brevet-ab.pdf` |
-| `attachments[].content_base64` | ya | Base64 standar tanpa awalan `data:...;base64,` |
-
-- Setiap item **hanya boleh** berisi tiga key di atas. Key lain (mis. `size`, `mimeType`) membuat lamaran ditolak 422 pada key `attachments.{i}`.
-- Isi berkas harus **PDF, JPG, atau PNG**, dibaca dari isinya, bukan dari nama. Word, HEIC, WebP, dan ZIP ditolak.
-- Ukuran maksimal per berkas **2 MB** (2048 KB) setelah didekode (`CAREER_API_ATTACHMENT_MAX_KB`), sekitar 2.796.204 karakter base64.
-- Jenis yang sama boleh lebih dari sekali, mis. tiga sertifikat.
-- `ktp` sengaja tidak diterima. KTP diminta HRD di luar portal.
-- Pesan error memakai nomor urut mulai 1, sedangkan key memakai indeks mulai 0. Contoh: key `attachments.1`, pesan "Lampiran #2 harus berupa PDF, JPG, atau PNG.". Kesalahan pada daftarnya (lebih dari 5 berkas, atau total terlalu besar) memakai key `attachments`.
-- Lowongan belum punya pengaturan "lampiran wajib". Bila unit kerja mensyaratkan dokumen tertentu, tulis di `requirements` lowongan, lalu portal menampilkannya di langkah unggah. HRD memeriksa kelengkapannya saat seleksi berkas.
-
-### 5.6 Batas total body
-
-Base64 memperbesar berkas sekitar 4/3 kali. HRIS menolak lamaran bila jumlah **semua berkas** (foto + surat lamaran + lampiran) lebih dari **5 MB** setelah didekode (`CAREER_API_TOTAL_MAX_KB`, bawaan 5120), dengan pesan "Ukuran semua berkas lamaran maksimal 5120 KB." pada key `attachments`.
+Base64 memperbesar berkas sekitar 4/3 kali. Dengan batas bawaan, body lamaran terbesar sekitar 2,8 MB:
 
 | Isi | Ukuran asli | Dalam body (base64) |
 |---|---|---|
 | Foto setelah dikompres (600×800 JPEG) | ±150 KB | ±200 KB |
 | Foto pada batas maksimal | 1 MB | ±1,37 MB |
 | Surat lamaran pada batas maksimal | 1 MB | ±1,37 MB |
-| Semua berkas pada batas total | 5 MB | ±6,8 MB |
 | Data CV (teks) | | biasanya < 50 KB |
-| Total terburuk | | ±7 MB |
+| Total terburuk | | ±2,8 MB |
 
-Portal menjaga body ≤ 7 MB. Caranya:
+Portal menjaga body ≤ 3 MB. Caranya:
 
 - selalu kompres foto di browser (5.3), dan sarankan pelamar menyimpan PDF dengan opsi ukuran kecil;
-- tampilkan total ukuran terhadap batas 5 MB saat pelamar memilih lampiran, dan tolak berkas yang melebihi batas di portal sendiri, sebelum API dipanggil;
-- sebelum mengirim, hitung `Buffer.byteLength(body)` di Server Action. Bila lebih dari 7 MB, kembalikan pesan ke form tanpa memanggil API.
+- tolak berkas yang melebihi batas di portal sendiri, sebelum API dipanggil;
+- sebelum mengirim, hitung `Buffer.byteLength(body)` di Server Action. Bila lebih dari 3 MB, kembalikan pesan ke form tanpa memanggil API.
 
-Naikkan `bodySizeLimit` Server Action di portal (`next.config.ts`) dari `3mb` menjadi `6mb` agar foto, surat lamaran, dan lampiran (total 5 MB) muat dalam bentuk multipart dari browser.
+Batas `bodySizeLimit` Server Action di portal (`next.config.ts`, saat ini `3mb`) cukup untuk foto 1 MB ditambah PDF 1 MB dalam bentuk multipart dari browser.
 
 ## 6. Nilai enum dan label dropdown
 
@@ -570,15 +531,6 @@ Nilai di kolom kiri dikirim ke API, label di kolom kanan ditampilkan ke pelamar.
 | `mahir` | Mahir / fasih |
 | `penutur_asli` | Penutur asli |
 
-**`attachments[].type`** (sejak 1.1)
-
-| Nilai | Label |
-|---|---|
-| `cv` | CV (berkas) |
-| `sertifikat` | Sertifikat |
-| `transkrip` | Transkrip nilai |
-| `lainnya` | Dokumen lainnya |
-
 ## 7. Penanganan error
 
 | Status | Arti | Yang dilakukan portal |
@@ -611,7 +563,7 @@ Formatnya mengikuti Laravel. Key memakai notasi titik dengan indeks array yang d
 - Jangan mengurai `message`. Pakai `errors`.
 - Pesan memakai Bahasa Indonesia dengan nama atribut yang mudah dibaca. Meski begitu, pemetaan ke field form selalu berdasarkan key, bukan teks pesan.
 - Error pada `email` bisa berarti email itu sudah dipakai melamar lowongan yang sama. Tampilkan kalimat netral seperti yang dilakukan portal sekarang, supaya portal tidak bisa dipakai untuk mengecek apakah seseorang pernah melamar.
-- Error berkas selalu memakai key `photo` dan `cover_letter` persis, tanpa sub-key. Untuk lampiran, key-nya `attachments.{i}` (berkas ke-i) atau `attachments.{i}.type` (jenis), dan `attachments` untuk jumlah atau total ukuran.
+- Error berkas selalu memakai key `photo` dan `cover_letter` persis, tanpa sub-key.
 
 Cara termudah: susun state form dengan path yang sama dengan body JSON, sehingga key error langsung menunjuk field (`cv.education.0.level` → baris pendidikan pertama, kolom jenjang). Langkah form ditentukan dari awalan key:
 
@@ -621,7 +573,7 @@ const STEP_BY_PREFIX: Array<[prefix: string, step: number]> = [
   ["cv.experiences", 3], ["cv.organizations", 3],
   ["cv.skills", 4], ["cv.languages", 4], ["cv.trainings", 4], ["cv.achievements", 4],
   ["cv.references", 5], ["cover_letter", 5], ["cv.expected_salary", 5], ["cv.available_from", 5],
-  ["photo", 6], ["attachments", 6], ["consent", 6], ["willing_other_position", 6],
+  ["photo", 6], ["consent", 6], ["willing_other_position", 6],
   ["job_slug", 0], // 0 = pesan umum di atas form (lowongan ditutup)
 ];
 
@@ -660,7 +612,7 @@ Form CV cukup panjang. Pecah menjadi beberapa langkah, simpan isian sementara di
 | 3. Pengalaman & organisasi | Boleh dilewati lulusan baru (sediakan tombol "Belum punya pengalaman kerja") | `cv.experiences[]`, `cv.organizations[]` |
 | 4. Keahlian, bahasa, pelatihan, prestasi | Keahlian minimal satu | `cv.skills[]`, `cv.languages[]`, `cv.trainings[]`, `cv.achievements[]` |
 | 5. Referensi + unggah surat lamaran (opsional) | Semua opsional. Unggahan surat lamaran hanya PDF, ≤1 MB (5.4) | `cv.references[]`, `cover_letter`, `cv.expected_salary`, `cv.available_from` |
-| 6. Pas foto, lampiran & persetujuan | Unggah, pratinjau, dan kompres foto. Lampiran opsional (5.5). Centang persetujuan | `photo`, `attachments`, `willing_other_position`, `consent` |
+| 6. Pas foto & persetujuan | Unggah, pratinjau, dan kompres foto. Centang persetujuan | `photo`, `willing_other_position`, `consent` |
 | 7. Ringkasan | Tampilkan seluruh isian per bagian dengan tombol "Ubah". Tombol kirim hanya di sini | |
 
 Tips form:
@@ -673,12 +625,11 @@ Tips form:
 - Keahlian: cegah nama dobel di klien dengan membandingkan huruf kecil yang sudah di-trim.
 - Tampilkan sisa karakter untuk `cv.summary` (30-1000).
 - Surat lamaran: pakai `<input type="file" accept="application/pdf">`, tampilkan nama dan ukuran berkas yang dipilih, dan sediakan tombol untuk menghapus pilihan.
-- Lampiran: tiap baris berisi pilihan jenis (dropdown di 6) dan `<input type="file" accept="application/pdf,image/jpeg,image/png">`. Tombol "Tambah lampiran" nonaktif setelah 5 berkas, dan tampilkan total ukuran terhadap batas 5 MB.
 
 ## 9. Keamanan dan privasi
 
 - **Secret hanya ada di server.** Tanda tangan dibuat di Server Action atau Route Handler. Secret jangan pernah masuk ke komponen client, variabel `NEXT_PUBLIC_*`, bundel JavaScript, atau repositori git. Tambahkan `import "server-only";` di modul klien API.
-- **Data pelamar tidak disimpan di portal.** Jangan simpan body lamaran, foto, surat lamaran, lampiran, atau respons status ke database, berkas, cache, atau layanan pihak ketiga (analitik, Sentry, dan sejenisnya). Jangan `console.log` body, header, atau isi field. Saat mencatat error, cukup status HTTP dan nama endpoint.
+- **Data pelamar tidak disimpan di portal.** Jangan simpan body lamaran, foto, surat lamaran, atau respons status ke database, berkas, cache, atau layanan pihak ketiga (analitik, Sentry, dan sejenisnya). Jangan `console.log` body, header, atau isi field. Saat mencatat error, cukup status HTTP dan nama endpoint.
 - **Jangan cache** respons POST dan status (`cache: "no-store"`). Yang boleh di-cache hanya data lowongan.
 - **Jam server portal harus sinkron dengan NTP.** Selisih lebih dari 5 menit membuat semua request ditolak.
 - **Hanya HTTPS**, dan jangan mengikuti redirect (`redirect: "error"`) supaya header bertanda tangan dan email pelamar tidak terkirim ke host lain.
@@ -779,10 +730,7 @@ Jalankan terhadap HRIS staging atau produksi dengan kredensial uji dari admin HR
 - [ ] PDF yang diganti namanya menjadi `.jpg` ditolak (422 pada `photo`).
 - [ ] Surat lamaran PDF diterima. Berkas `.docx` atau gambar ditolak dengan pesan yang benar di langkah 5.
 - [ ] Lamaran tanpa surat lamaran diterima.
-- [ ] Lampiran sertifikat (JPG) dan transkrip (PDF) diterima, dan tampil di detail pelamar HRIS dengan jenis yang benar.
-- [ ] Lampiran `.docx` atau lebih dari 2 MB ditolak di portal dengan pesan yang jelas. Bila lolos ke API, 422 pada `attachments.{i}` membuka langkah 6.
-- [ ] Tombol tambah lampiran nonaktif setelah 5 berkas.
-- [ ] Foto, surat lamaran, dan lampiran yang totalnya lebih dari 5 MB ditolak oleh portal sendiri (cek ukuran body) sebelum API dipanggil.
+- [ ] Foto besar ditambah PDF besar ditolak oleh portal sendiri (cek ukuran body) sebelum API dipanggil.
 - [ ] Error 422 pada `cv.education.0.level`, `cv.experiences.1.end_month`, dan `photo` membuka langkah yang benar dan menandai field yang benar.
 - [ ] Email yang sama untuk lowongan yang sama menampilkan pesan netral.
 - [ ] Lowongan yang ditutup di tengah pengisian menampilkan pesan umum (422 `job_slug`).

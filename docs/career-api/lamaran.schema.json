@@ -93,35 +93,6 @@
         }
       }
     },
-    "attachments": {
-      "type": ["array", "null"],
-      "maxItems": 5,
-      "description": "Lampiran tambahan, OPSIONAL (sejak versi kontrak 1.1). Maksimal 5 berkas (CAREER_API_ATTACHMENT_MAX_COUNT). Jumlah semua berkas lamaran (foto + surat + lampiran) maksimal 5120 KB setelah didekode (CAREER_API_TOTAL_MAX_KB); aturan ini hanya dicek server.",
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": ["type", "filename", "content_base64"],
-        "properties": {
-          "type": {
-            "enum": ["cv", "sertifikat", "transkrip", "lainnya"],
-            "description": "Jenis lampiran. KTP sengaja tidak diterima."
-          },
-          "filename": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 200,
-            "description": "Nama berkas untuk tampilan HRD, mis. sertifikat-brevet.pdf."
-          },
-          "content_base64": {
-            "type": "string",
-            "minLength": 4,
-            "maxLength": 2796204,
-            "pattern": "^[A-Za-z0-9+/]+={0,2}$",
-            "description": "Base64 standar TANPA awalan data:...;base64,. Isi asli PDF, JPG, atau PNG, maksimal 2048 KB setelah didekode (CAREER_API_ATTACHMENT_MAX_KB). 2796204 karakter = 2048 KB."
-          }
-        }
-      }
-    },
     "cv": { "$ref": "#/$defs/cv" }
   },
   "$defs": {
