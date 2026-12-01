@@ -6,6 +6,7 @@ import { PencilIcon } from "lucide-react";
 import { formatDate } from "@/components/jobs/format";
 import { Button } from "@/components/ui/button";
 import {
+  ATTACHMENT_TYPE_LABELS,
   EDUCATION_LEVEL_LABELS,
   EMPLOYMENT_TYPE_LABELS,
   GENDER_LABELS,
@@ -14,6 +15,7 @@ import {
 } from "@/lib/career/career-api";
 
 import { STEPS } from "../validation";
+import type { AttachmentRow } from "./attachments-input";
 import { formatBytes, type Draft } from "./draft";
 import { PhotoPreview, type PhotoValue } from "./step-photo";
 
@@ -43,6 +45,7 @@ export function StepReview({
   photo,
   coverLetter,
   coverLetterRejected,
+  attachments,
   noExperience,
   onEdit,
 }: {
@@ -51,6 +54,7 @@ export function StepReview({
   coverLetter: File | null;
   /** Berkas surat lamaran terakhir yang dipilih ditolak di browser (bukan PDF/terlalu besar). */
   coverLetterRejected: boolean;
+  attachments: AttachmentRow[];
   noExperience: boolean;
   onEdit: (step: number) => void;
 }) {
@@ -148,6 +152,13 @@ export function StepReview({
             : coverLetterRejected
               ? "Tidak dilampirkan (berkas yang dipilih ditolak: harus PDF, maksimal 1 MB)."
               : "Tidak dilampirkan"}
+        </Row>
+        <Row label="Lampiran tambahan">
+          <List
+            items={attachments.map((a) =>
+              join(a.type && ATTACHMENT_TYPE_LABELS[a.type], a.file && `${a.file.name} (${formatBytes(a.file.size)})`),
+            )}
+          />
         </Row>
         <Row label="Referensi">
           <List items={references.map((r) => join(r.name, r.relationship, r.organization, r.phone))} />
