@@ -16,10 +16,8 @@ import {
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { LIMITS } from "@/lib/career/career-api";
 import { cn } from "@/lib/utils";
 
-import type { AttachmentRow } from "./_components/attachments-input";
 import { initialDraft, setIn, toPayload, withoutErrors, type Draft } from "./_components/draft";
 import { labelForErrorKey } from "./_components/error-labels";
 import { fieldId, RequiredMark } from "./_components/fields";
@@ -58,40 +56,11 @@ const linkButton = cn(buttonVariants({ size: "lg" }), "h-11 px-5");
 /** Payload yang dikirim & divalidasi: "masih menempuh/bekerja" -> null, lalu dirapikan seperti di server. */
 const buildPayload = (draft: Draft) => normalizePayload(toPayload(draft));
 
-/** Berkas yang akan dikirim. */
-interface Files {
-  photo: PhotoValue | null;
-  coverLetter: File | null;
-  attachments: AttachmentRow[];
-}
-
-/** Ukuran gabungan semua berkas terpilih (dibatasi HRIS: LIMITS.filesTotalMaxBytes). */
-function filesTotalBytes({ photo, coverLetter, attachments }: Files): number {
-  return (photo?.file.size ?? 0) + (coverLetter?.size ?? 0) + attachments.reduce((n, a) => n + (a.file?.size ?? 0), 0);
-}
-
-/** Validasi seluruh isian (cermin aturan HRIS) ditambah berkas, yang tidak ada di payload JSON. */
-function validateAll(draft: Draft, files: Files): FieldErrors {
+/** Validasi seluruh isian (cermin aturan HRIS) ditambah pas foto, yang tidak ada di payload JSON. */
+function validateAll(draft: Draft, photo: PhotoValue | null): FieldErrors {
   const errors = { ...validateApplication(buildPayload(draft), todayInJakarta()) };
-  if (!files.photo) errors.photo = ["Pas foto wajib diunggah."];
-  files.attachments.forEach((row, i) => {
-    if (!row.type) errors[`attachments.${i}.type`] = ["Pilih jenis dokumen."];
-    if (!row.file) errors[`attachments.${i}`] = ["Pilih berkas, atau hapus baris lampiran ini."];
-  });
-  if (filesTotalBytes(files) > LIMITS.filesTotalMaxBytes) {
-    errors.attachments = [
-      "Total ukuran semua berkas (pas foto, surat lamaran, dan lampiran) maksimal 5 MB. Hapus atau perkecil lampiran.",
-    ];
-  }
+  if (!photo) errors.photo = ["Pas foto wajib diunggah."];
   return errors;
-}
-
-/** Hapus hanya error total ukuran (`attachments`), bukan error per baris `attachments.{i}`. */
-function withoutTotalError(errors: FieldErrors): FieldErrors {
-  if (!errors.attachments) return errors;
-  const rest = { ...errors };
-  delete rest.attachments;
-  return rest;
 }
 
 function errorsForStep(errors: FieldErrors, step: number): FieldErrors {
@@ -132,7 +101,6 @@ export function ApplyForm({ jobSlug, jobTitle }: { jobSlug: string; jobTitle: st
   const [photo, setPhoto] = useState<PhotoValue | null>(null);
   const [coverLetter, setCoverLetter] = useState<File | null>(null);
   const [coverLetterRejected, setCoverLetterRejected] = useState(false);
-  const [attachments, setAttachments] = useState<AttachmentRow[]>([]);
   const [noExperience, setNoExperience] = useState(false);
   const [dirty, setDirty] = useState(false);
 
@@ -172,7 +140,6 @@ export function ApplyForm({ jobSlug, jobTitle }: { jobSlug: string; jobTitle: st
       setPhoto(null);
       setCoverLetter(null);
       setCoverLetterRejected(false);
-      setAttachments([]);
       setNoExperience(false);
       setErrors({});
       setFormError(null);
@@ -216,14 +183,12 @@ export function ApplyForm({ jobSlug, jobTitle }: { jobSlug: string; jobTitle: st
     setDirty(true);
   }
 
-  const files: Files = { photo, coverLetter, attachments };
-
   function setFieldError(key: string, message: string | null) {
     setErrors((e) => (message ? { ...e, [key]: [message] } : withoutErrors(e, key)));
   }
 
   function onNext() {
-    const current = errorsForStep(validateAll(draft, files), step);
+    const current = errorsForStep(validateAll(draft, photo), step);
     // Ganti error langkah ini dengan hasil validasi terbaru; error langkah lain (dari server) tetap.
     setErrors((prev) => ({
       ...Object.fromEntries(Object.entries(prev).filter(([k]) => stepForErrorKey(k) !== step)),
@@ -239,7 +204,7 @@ export function ApplyForm({ jobSlug, jobTitle }: { jobSlug: string; jobTitle: st
   /** Penunjuk langkah: langkah sebelumnya bebas; ringkasan hanya bila semua isian valid. */
   function onSelectStep(next: number) {
     if (next === REVIEW_STEP) {
-      const all = validateAll(draft, files);
+      const all = validateAll(draft, photo);
       const first = earliestErrorStep(all);
       if (first !== null) {
         setErrors(all);
@@ -252,7 +217,7 @@ export function ApplyForm({ jobSlug, jobTitle }: { jobSlug: string; jobTitle: st
 
   function onSubmitApplication() {
     if (pending) return;
-    const all = validateAll(draft, files);
+    const all = validateAll(draft, photo);
     const first = earliestErrorStep(all);
     if (first !== null || !photo) {
       setErrors(all);
@@ -263,12 +228,6 @@ export function ApplyForm({ jobSlug, jobTitle }: { jobSlug: string; jobTitle: st
     formData.set("payload", JSON.stringify(buildPayload(draft)));
     formData.set("photo", photo.file);
     if (coverLetter) formData.set("cover_letter", coverLetter);
-    // Pasangan jenis + berkas per baris, urutan sama dengan indeks error `attachments.{i}`.
-    for (const row of attachments) {
-      if (!row.type || !row.file) continue; // tidak terjadi: sudah ditolak validateAll
-      formData.append("attachment_type", row.type);
-      formData.append("attachment_file", row.file);
-    }
     setFormError(null);
     startTransition(() => dispatch(formData));
   }
@@ -375,19 +334,8 @@ export function ApplyForm({ jobSlug, jobTitle }: { jobSlug: string; jobTitle: st
               setCoverLetter(file);
               setCoverLetterRejected(error !== null && file === null);
               setFieldError("cover_letter", error);
-              setErrors(withoutTotalError); // total ukuran berubah
               setDirty(true);
             }}
-            attachments={attachments}
-            filesTotalBytes={filesTotalBytes(files)}
-            onAttachmentsChange={(rows) => {
-              setAttachments(rows);
-              // Baris ditambah/dihapus menggeser indeks: buang semua error lampiran lama.
-              if (rows.length !== attachments.length) setErrors((e) => withoutErrors(e, "attachments"));
-              else setErrors(withoutTotalError);
-              setDirty(true);
-            }}
-            onAttachmentError={setFieldError}
           />
         )}
         {step === 6 && (
@@ -397,7 +345,6 @@ export function ApplyForm({ jobSlug, jobTitle }: { jobSlug: string; jobTitle: st
             onPhotoChange={(value, error) => {
               setPhoto(value);
               setFieldError("photo", error);
-              setErrors(withoutTotalError); // total ukuran berubah
               setDirty(true);
             }}
           />
@@ -408,7 +355,6 @@ export function ApplyForm({ jobSlug, jobTitle }: { jobSlug: string; jobTitle: st
             photo={photo}
             coverLetter={coverLetter}
             coverLetterRejected={coverLetterRejected}
-            attachments={attachments}
             noExperience={noExperience}
             onEdit={(s) => goTo(s)}
           />

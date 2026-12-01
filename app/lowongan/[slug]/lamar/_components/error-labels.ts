@@ -59,8 +59,6 @@ const ITEM_LABELS: Record<string, string> = {
 /** "cv.education.0.level" -> "Pendidikan #1, Jenjang"; key tak dikenal -> null. */
 export function labelForErrorKey(key: string): string | null {
   if (FIELD_LABELS[key]) return FIELD_LABELS[key];
-  const att = /^attachments(?:\.(\d+)(\.type)?)?$/.exec(key);
-  if (att) return att[1] === undefined ? "Lampiran" : `Lampiran #${Number(att[1]) + 1}${att[2] ? ", Jenis dokumen" : ""}`;
   const m = /^cv\.([a-z_]+)(?:\.(\d+)(?:\.([a-z_]+))?)?$/.exec(key);
   if (!m || !LIST_LABELS[m[1]]) return null;
   const [, list, index, field] = m;

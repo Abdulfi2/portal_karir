@@ -16,8 +16,6 @@ import type {
   ApplicationCreatedResponse,
   ApplicationRequest,
   ApplicationStatusResponse,
-  AttachmentType,
-  AttachmentUpload,
   JobDetailResponse,
   JobListResponse,
   ValidationErrorResponse,
@@ -95,9 +93,9 @@ async function call<T>(
   const url = new URL(baseUrl + path);
   // Serialisasi SEKALI; string yang sama dipakai untuk hash dan untuk dikirim.
   const body = init.body === undefined ? "" : JSON.stringify(init.body);
-  // Portal menjaga body ≤ 7 MB; lebih dari itu tidak dikirim (README 5.6).
-  if (Buffer.byteLength(body, "utf8") > 7 * 1024 * 1024) {
-    throw new CareerApiError(413, "Ukuran lamaran terlalu besar. Perkecil pas foto, surat lamaran, atau lampiran.");
+  // Portal menjaga body ≤ 3 MB; lebih dari itu tidak dikirim (README 5.5).
+  if (Buffer.byteLength(body, "utf8") > 3 * 1024 * 1024) {
+    throw new CareerApiError(413, "Ukuran lamaran terlalu besar. Perkecil pas foto atau surat lamaran.");
   }
   const signed = signRequest({ method, pathWithQuery: url.pathname + url.search, body, key, secret });
 
@@ -187,34 +185,4 @@ export async function coverLetterFromFile(file: File | null): Promise<Applicatio
   if (bytes.length > 1024 * 1024) throw new CareerApiError(422, "Surat lamaran maksimal 1 MB.", { cover_letter: ["Surat lamaran maksimal 1 MB."] });
 
   return { filename: "surat-lamaran.pdf", content_base64: bytes.toString("base64") };
-}
-
-/**
- * Lampiran tambahan opsional (sejak 1.1): PDF/JPG/PNG ≤2 MB per berkas, maks. 5, total semua berkas ≤5 MB (dicek HRIS).
- * `items` berasal dari FormData (jenis + File per baris). Baris tanpa berkas dilewati; kembalikan [] bila kosong.
- */
-export async function attachmentsFromFiles(
-  items: Array<{ type: AttachmentType; file: File | null }>,
-): Promise<AttachmentUpload[]> {
-  const filled = items.filter((item): item is { type: AttachmentType; file: File } => !!item.file && item.file.size > 0);
-  if (filled.length > 5) throw new CareerApiError(422, "Lampiran maksimal 5 berkas.", { attachments: ["Lampiran maksimal 5 berkas."] });
-
-  const result: AttachmentUpload[] = [];
-  for (const [index, { type, file }] of filled.entries()) {
-    const key = `attachments.${index}`;
-    const fail = (message: string) => new CareerApiError(422, message, { [key]: [message] });
-    const bytes = Buffer.from(await file.arrayBuffer());
-    const isPdf = bytes.subarray(0, 5).toString("latin1") === "%PDF-";
-    const isJpeg = bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
-    const isPng = bytes.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
-    if (!isPdf && !isJpeg && !isPng) throw fail(`Lampiran #${index + 1} harus berupa PDF, JPG, atau PNG.`);
-    if (bytes.length > 2 * 1024 * 1024) throw fail(`Lampiran #${index + 1} maksimal 2 MB.`);
-
-    // Nama asli bisa berisi path atau karakter aneh: ambil nama dasarnya, buang karakter selain huruf/angka/spasi/-/_,
-    // batasi panjangnya, lalu beri ekstensi sesuai isi berkas.
-    const base = (file.name.split(/[\\/]/).pop() ?? "").replace(/\.[^.]*$/, "").replace(/[^\w\- ]+/g, "").trim().slice(0, 180) || "lampiran";
-    result.push({ type, filename: `${base}.${isPdf ? "pdf" : isPng ? "png" : "jpg"}`, content_base64: bytes.toString("base64") });
-  }
-
-  return result;
 }
